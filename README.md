@@ -1,6 +1,6 @@
 # Господа
 
-Спільне ядро застосунків [Комора](https://github.com/sdhnik/komora), [Піч](https://github.com/sdhnik/pich) і Безмін, а також сторінки для екрана входу Google.
+Спільне ядро застосунків [Комора](https://github.com/sdhnik/komora), [Піч](https://github.com/sdhnik/pich) і [Безмін](https://github.com/sdhnik/bezmin), а також сторінки для екрана входу Google.
 
 - **Ядро** (`src/`): вхід через Google, таблиця «Господа» на Drive користувача, черга змін без інтернету.
 - **Сайт** (`site/`): головна, політика конфіденційності й умови використання — https://sdhnik.github.io/hospoda/
