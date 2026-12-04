@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Господа — перевірка ядра</title>
+  <link rel="stylesheet" href="/hospoda/style.css">
+  <style>
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+    button {
+      font: inherit; font-size: 15px; border: none; border-radius: 12px; padding: 10px 16px;
+      background: #FFE7DE; color: #1F1B18; cursor: pointer;
+    }
+    button.primary { background: var(--accent); color: #fff; font-weight: 600; }
+    button:disabled { opacity: .45; cursor: default; }
+    dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; }
+    dt { color: var(--muted); }
+    dd { margin: 0; word-break: break-all; }
+    pre {
+      background: #fff; border-radius: 14px; padding: 14px; font-size: 13px; line-height: 1.5;
+      white-space: pre-wrap; max-height: 320px; overflow: auto; box-shadow: 0 1px 2px rgba(60,30,10,.06);
+    }
+    .err { color: #B3261E; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a href="/hospoda/"><div class="logo">Г</div></a>
+      <a class="name" href="/hospoda/">Господа</a>
+    </header>
+
+    <h1>Перевірка ядра</h1>
+    <p class="lead">Службова сторінка: вхід через Google, таблиця «Господа» і черга змін. Застосункам вона не потрібна.</p>
+
+    <div class="card">
+      <dl>
+        <dt>Ядро</dt><dd id="version">…</dd>
+        <dt>Вхід</dt><dd id="who">…</dd>
+        <dt>Таблиця</dt><dd id="sheet">…</dd>
+        <dt>У черзі</dt><dd id="pending">…</dd>
+      </dl>
+    </div>
+
+    <div class="row">
+      <button class="primary" id="signin">Увійти через Google</button>
+      <button id="connect">Підключити таблицю</button>
+      <button id="ping">Записати тестову зміну</button>
+      <button id="sync">Синхронізувати</button>
+      <button id="read">Прочитати вкладки</button>
+      <button id="signout">Вийти</button>
+    </div>
+
+    <pre id="log">Готово до перевірки.</pre>
+  </div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

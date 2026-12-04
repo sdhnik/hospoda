@@ -1,0 +1,26 @@
+{
+  "name": "hospoda-core",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Господа — спільне ядро застосунків Комора, Піч і Безмін: вхід через Google, таблиця на Drive, офлайн-черга",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && cp -r site/. _site/",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "idb": "^8.0.4"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "^6.2.8",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.1"
+  }
+}

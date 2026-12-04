@@ -1,0 +1,43 @@
+// Вкладки таблиці «Господа». Колонки читаються й пишуться за заголовками, тож порядок у таблиці
+// може бути будь-яким. Схема лише доповнюється: ensureTabs додає відсутні вкладки й колонки
+// в кінець і ніколи нічого не видаляє й не перейменовує.
+//
+// Назви вкладок Комори й Печі ті самі, що в нинішній таблиці на Apps Script, щоб міграція
+// (етап 2) була простим копіюванням. Хто пише вкладку — у коментарі: інші її лише читають.
+
+export const TABS = {
+  // Комора
+  products: [
+    'id', 'name', 'icon', 'packType', 'packSize', 'unit', 'daysPerPack', 'perWeek', 'storage',
+    'shelfLifeDays', 'archived', 'deleted', 'updatedAt', 'pantry',
+    // етап 3: етикетки
+    'barcode', 'kcal100', 'protein100', 'carbs100', 'fat100', 'nutritionSource',
+  ],
+  events: ['id', 'date', 'productId', 'type', 'value', 'createdAt', 'seq', 'by'], // Комора, лише дописується
+
+  // Піч
+  recipes: [
+    'id', 'name', 'category', 'icon', 'stages', 'days', 'active', 'updatedAt',
+    // етап 5: дані для генератора
+    'slot', 'effort', 'family', 'minDaysBetween', 'rating',
+  ],
+  ingredients: ['recipeId', 'stage', 'order', 'productId', 'name', 'qty', 'note', 'grams', 'optional', 'role', 'scalable'],
+  steps: ['recipeId', 'stage', 'order', 'text', 'tip', 'group', 'timerSec', 'timerLabel', 'kind', 'items'],
+  sets: ['id', 'name', 'items', 'days', 'createdAt', 'updatedAt', 'deletedAt'],
+  cooklog: ['id', 'at', 'recipeId', 'setId', 'missing', 'used', 'portion', 'rating'], // лише дописується
+  substitutions: ['id', 'fromProductId', 'toProductId', 'ratio', 'scope', 'allowed', 'updatedAt'],
+  mealPlan: ['id', 'date', 'slot', 'recipeId', 'portion', 'status', 'locked', 'updatedAt'],
+  buyRequests: ['id', 'productId', 'qty', 'reason', 'forWeek', 'status', 'createdAt', 'updatedAt'], // пише Піч, статус — Комора
+
+  // Безмін
+  weights: ['id', 'date', 'kg', 'snackYesterday', 'createdAt'],
+  trainingWeek: ['id', 'weekday', 'load', 'updatedAt'],
+  trainingOverrides: ['id', 'date', 'load', 'updatedAt'],
+  dietTarget: ['id', 'weekStart', 'targetKcalDay', 'proteinMinG', 'loadBonus', 'phase', 'goalKg', 'ratePctWeek', 'updatedAt'],
+
+  // Ядро
+  settings: ['id', 'value', 'updatedAt'],
+};
+
+/** Вкладки як масив { name, cols } у сталому порядку. */
+export const tabList = (tabs = TABS) => Object.entries(tabs).map(([name, cols]) => ({ name, cols }));

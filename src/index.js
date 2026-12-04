@@ -1,0 +1,145 @@
+// Господа — спільне ядро застосунків Комора, Піч і Безмін.
+//
+//   import { createHospoda } from 'hospoda-core';
+//   const h = createHospoda({ app: 'komora' });
+//   await h.init();                       // при старті: токен і таблиця з минулого разу
+//   await h.signIn();                     // з обробника дотику: вікно Google
+//   await h.connect();                    // знайти або створити таблицю «Господа», доповнити вкладки
+//   const { products } = await h.read(['products']);
+//   await h.upsert('products', { id, name, updatedAt });   // локально в чергу
+//   await h.append('events', { id, date, … });
+//   await h.sync();                       // відправити чергу, коли є зв'язок
+
+import { TABS } from './schema.js';
+import { sheetsApi, SheetError } from './sheets.js';
+import { flush } from './outbox.js';
+import { getMeta, setMeta, enqueue, outboxCount } from './store.js';
+import { loadGis, restoreToken, validToken, getToken, dropToken, revokeToken, fetchEmail, AuthNeeded } from './auth.js';
+
+export { TABS, tabList } from './schema.js';
+export { SheetError, sheetsApi, rowsToObjects, colLetter } from './sheets.js';
+export { AuthNeeded, loadGis, setToken } from './auth.js';
+export { GOOGLE, SCOPES, SPREADSHEET_TITLE } from './config.js';
+export const VERSION = '1.0.0';
+
+export function createHospoda({ app = 'app', tabs = TABS, fetchFn = (...a) => fetch(...a) } = {}) {
+  let session = { email: '', sheetId: '' };
+
+  const saveSession = async (patch) => {
+    session = { ...session, ...patch };
+    await setMeta('session', session);
+  };
+
+  /** Токен без вікна Google; 401 від Google → забути токен і кинути AuthNeeded. */
+  async function withApi(fn) {
+    const token = validToken();
+    if (!token) throw new AuthNeeded();
+    try {
+      return await fn(sheetsApi(token, fetchFn));
+    } catch (err) {
+      if (err instanceof SheetError && err.status === 401) {
+        await dropToken();
+        throw new AuthNeeded();
+      }
+      if (err instanceof SheetError && err.status === 404 && session.sheetId) {
+        await saveSession({ sheetId: '' }); // таблицю видалили — наступний connect знайде або створить нову
+      }
+      throw err;
+    }
+  }
+
+  const h = {
+    app,
+
+    /** Підняти збережене: пошта, id таблиці, токен (якщо ще дійсний). Заздалегідь вантажить вхід Google. */
+    async init() {
+      session = { email: '', sheetId: '', ...(await getMeta('session')) };
+      await restoreToken();
+      loadGis().catch(() => {});
+      return h.status();
+    },
+
+    /** Поточний стан для інтерфейсу. */
+    async status() {
+      return {
+        email: session.email,
+        sheetId: session.sheetId,
+        signedIn: !!validToken(),
+        pending: await outboxCount(),
+      };
+    },
+
+    /** Увійти. Лише з обробника дотику. consent — показати екран дозволів ще раз. */
+    async signIn({ consent = false } = {}) {
+      const token = await getToken({ interactive: true, hint: session.email, consent });
+      const email = await fetchEmail(token, fetchFn);
+      if (session.email && email !== session.email) await saveSession({ sheetId: '' }); // інший акаунт — інша таблиця
+      await saveSession({ email });
+      return h.status();
+    },
+
+    /** Вийти й відкликати доступ. Черга лишається: відправиться після наступного входу. */
+    async signOut() {
+      await revokeToken();
+      await saveSession({ email: '', sheetId: '' });
+      return h.status();
+    },
+
+    /** Знайти таблицю «Господа» або створити її, потім доповнити вкладки до схеми. */
+    async connect({ create = true } = {}) {
+      return withApi(async (api) => {
+        let id = session.sheetId || (await api.find());
+        let created = false;
+        if (!id) {
+          if (!create) return null;
+          id = await api.create(tabs);
+          created = true;
+        }
+        const changes = created ? { addedTabs: Object.keys(tabs), addedCols: {} } : await api.ensureTabs(id, tabs);
+        await saveSession({ sheetId: id });
+        return { id, created, ...changes };
+      });
+    },
+
+    /** Прочитати вкладки: { tab: [рядок, …] } (кожен рядок — об'єкт за заголовками, з _row). */
+    async read(names) {
+      const id = needSheet();
+      const r = await withApi((api) => api.read(id, names));
+      return Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v.rows]));
+    },
+
+    /** Дописати рядок (через чергу). */
+    append(tab, row) {
+      checkTab(tab);
+      return enqueue({ app, tab, kind: 'append', row });
+    },
+
+    /** Оновити рядок за ключем або дописати новий (через чергу). */
+    upsert(tab, row, { key = 'id' } = {}) {
+      checkTab(tab);
+      return enqueue({ app, tab, kind: 'upsert', key, row: { updatedAt: new Date().toISOString(), ...row } });
+    },
+
+    /** Відправити чергу. Повертає { sent, skipped }. */
+    async sync() {
+      const id = needSheet();
+      return withApi((api) => flush(api, id));
+    },
+
+    /** Посилання на таблицю в Google Sheets. */
+    sheetUrl() {
+      return session.sheetId ? `https://docs.google.com/spreadsheets/d/${session.sheetId}/edit` : '';
+    },
+  };
+
+  function needSheet() {
+    if (!session.sheetId) throw new Error('Таблицю ще не підключено');
+    return session.sheetId;
+  }
+
+  function checkTab(tab) {
+    if (!tabs[tab]) throw new Error(`Невідома вкладка «${tab}»`);
+  }
+
+  return h;
+}

@@ -1,14 +1,68 @@
 # Господа
 
-Домашня сторінка, політика конфіденційності й умови використання для застосунків Господи: Комора, Піч і Безмін.
+Спільне ядро застосунків [Комора](https://github.com/sdhnik/komora), [Піч](https://github.com/sdhnik/recipes) і Безмін, а також сторінки для екрана входу Google.
 
-Потрібні для екрана входу Google (OAuth consent screen):
+- **Ядро** (`src/`): вхід через Google, таблиця «Господа» на Drive користувача, черга змін без інтернету.
+- **Сайт** (`site/`): головна, політика конфіденційності й умови використання — https://sdhnik.github.io/hospoda/
+- **Перевірка ядра** (`dev/`): службова сторінка https://sdhnik.github.io/hospoda/dev/
 
-| Поле в Google Cloud | Адреса |
+Архітектура й етапи — у документі «Господа — архітектура».
+
+## Підключення в застосунку
+
+```bash
+npm install github:sdhnik/hospoda#v1.0.0
+```
+
+```js
+import { createHospoda } from 'hospoda-core';
+
+const h = createHospoda({ app: 'komora' });
+await h.init();                 // при старті: вхід і таблиця з минулого разу
+await h.signIn();               // лише з обробника дотику — відкриває вікно Google
+await h.connect();              // знайти або створити таблицю «Господа», доповнити вкладки
+const { products } = await h.read(['products']);   // рядки як об'єкти за заголовками
+await h.upsert('products', { id, name });          // у чергу; updatedAt ставиться сам
+await h.append('events', { id, date, productId, type });
+await h.sync();                 // відправити чергу
+```
+
+- Без входу або з простроченим токеном методи кидають `AuthNeeded` — покажіть кнопку «Увійти».
+- Вхід і таблиця спільні для всіх застосунків на `sdhnik.github.io`: увійшли в одному — інші вже знають, де дані.
+- Застосунок оновлює ядро лише тоді, коли ви змінюєте тег у його `package.json`.
+
+## Таблиця
+
+Вкладки й колонки — у [`src/schema.js`](src/schema.js). Колонки читаються й пишуться за заголовками, порядок довільний. Схема лише доповнюється: `connect()` додає відсутні вкладки й колонки в кінець і нічого не видаляє.
+
+Таблицю знаходимо за позначкою `appProperties.hospoda = 1`, а не за назвою, тож її можна перейменувати. Дозвіл `drive.file`: застосунки бачать лише таблицю, яку створили самі.
+
+## Google Cloud
+
+Проєкт `hospoda-516714`, Client ID — у [`src/config.js`](src/config.js) (не секретний).
+
+| Поле | Значення |
 | --- | --- |
-| Application home page | https://sdhnik.github.io/hospoda/ |
-| Privacy policy link | https://sdhnik.github.io/hospoda/privacy.html |
-| Terms of service link | https://sdhnik.github.io/hospoda/terms.html |
-| Authorized domain | `sdhnik.github.io` (додається сам з JavaScript origins) |
+| Authorized JavaScript origins | `https://sdhnik.github.io`, `http://localhost:5173` |
+| Scopes | `drive.file`, `openid`, `email` |
+| Home page | https://sdhnik.github.io/hospoda/ |
+| Privacy policy | https://sdhnik.github.io/hospoda/privacy.html |
+| Terms of service | https://sdhnik.github.io/hospoda/terms.html |
 
-Статичні сторінки без збірки. Публікація: **Settings → Pages → Source: GitHub Actions**; кожен пуш у `main` публікує сайт (`.github/workflows/pages.yml`).
+Якщо ядро почне робити з даними щось нове — оновіть `site/privacy.html` у тому ж коміті.
+
+## Розробка
+
+```bash
+npm install
+npm test          # тести ядра (імітація Google API)
+npm run dev       # сторінка перевірки на http://localhost:5173/hospoda/dev/
+npm run build     # сайт + сторінка перевірки в _site/
+```
+
+Кожен пуш у `main`: тести → збірка → GitHub Pages (**Settings → Pages → Source: GitHub Actions**).
+
+## Стан
+
+- [x] Етап 1 — ядро: вхід, таблиця з усіма вкладками, читання за заголовками, черга змін
+- [ ] Етап 2 — міграція Комори й Печі на ядро
