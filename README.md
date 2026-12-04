@@ -11,7 +11,7 @@
 ## Підключення в застосунку
 
 ```bash
-npm install github:sdhnik/hospoda#1.0.0
+npm install github:sdhnik/hospoda#1.1.0
 ```
 
 ```js
@@ -24,11 +24,14 @@ await h.connect();              // знайти або створити табл
 const { products } = await h.read(['products']);   // рядки як об'єкти за заголовками
 await h.upsert('products', { id, name });          // у чергу; updatedAt ставиться сам
 await h.append('events', { id, date, productId, type });
+await h.patch('ingredients', { name: 'Яйця' }, { productId });   // 1.1: усі рядки за умовою
+await h.remove('steps', { recipeId });                           // 1.1: видалити рядки за умовою
 await h.sync();                 // відправити чергу
 ```
 
 - Без входу або з простроченим токеном методи кидають `AuthNeeded` — покажіть кнопку «Увійти».
 - Вхід і таблиця спільні для всіх застосунків на `sdhnik.github.io`: увійшли в одному — інші вже знають, де дані.
+- Черга виконується по порядку: `remove`, а потім `append` того самого рецепта — це заміна.
 - Застосунок оновлює ядро лише тоді, коли ви змінюєте тег у його `package.json`. Теги — без «v»: `1.0.0`, `1.1.0`…
 
 ## Таблиця

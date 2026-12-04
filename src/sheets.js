@@ -166,6 +166,17 @@ export function sheetsApi(token, fetchFn = fetch) {
       });
     },
 
+    /** Видалити рядки за номерами (з 1, заголовок — 1). Знизу вгору, щоб номери не з'їжджали. */
+    async removeRows(id, tab, rowNumbers) {
+      if (!rowNumbers.length) return;
+      const r = await call(`${SHEETS}/${id}?fields=${enc('sheets.properties(sheetId,title)')}`);
+      const sheetId = (r.sheets || []).find((s) => s.properties.title === tab)?.properties.sheetId;
+      if (sheetId === undefined) throw new SheetError(`Немає вкладки «${tab}»`);
+      const requests = [...new Set(rowNumbers)].sort((a, b) => b - a)
+        .map((n) => ({ deleteDimension: { range: { sheetId, dimension: 'ROWS', startIndex: n - 1, endIndex: n } } }));
+      await call(`${SHEETS}/${id}:batchUpdate`, { method: 'POST', body: { requests } });
+    },
+
     /** Переписати рядки: updates — [{ row, obj }]. */
     async update(id, tab, header, updates) {
       if (!updates.length) return;

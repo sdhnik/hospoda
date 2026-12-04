@@ -171,6 +171,36 @@ describe('черга змін', () => {
     expect(settings[0]).toMatchObject({ id: 'k', value: 'v', _row: 2 });
   });
 
+  it('patch змінює всі рядки за умовою, і наявні, і ще не відправлені', async () => {
+    const h = await fresh();
+    const { id } = await h.connect();
+    await h.append('ingredients', { recipeId: 'r1', order: '1', name: 'Яйця', qty: '3 шт.' });
+    await h.append('ingredients', { recipeId: 'r1', order: '2', name: 'Сіль' });
+    await h.sync();
+    await h.append('ingredients', { recipeId: 'r2', order: '1', name: ' яйця ', qty: '2 шт.' });
+    await h.patch('ingredients', { name: 'Яйця' }, { productId: 'p-egg' });
+    expect(await h.sync()).toEqual({ sent: 2, skipped: 0 });
+    expect(g.table(id, 'ingredients').map((r) => [r.recipeId, r.productId])).toEqual([['r1', 'p-egg'], ['r1', ''], ['r2', 'p-egg']]);
+  });
+
+  it('remove видаляє рядки за умовою, а дописане після нього лишається', async () => {
+    const h = await fresh();
+    const { id } = await h.connect();
+    for (const [r, n] of [['r1', 1], ['r2', 1], ['r1', 2], ['r1', 3]]) await h.append('steps', { recipeId: r, order: String(n), text: `${r}-${n}` });
+    await h.sync();
+    await h.append('steps', { recipeId: 'r1', order: '9', text: 'стара чернетка' });
+    await h.remove('steps', { recipeId: 'r1' });
+    await h.append('steps', { recipeId: 'r1', order: '1', text: 'новий крок' });
+    await h.sync();
+    expect(g.table(id, 'steps').map((r) => r.text)).toEqual(['r2-1', 'новий крок']);
+  });
+
+  it('patch і remove без умови — помилка одразу', async () => {
+    const h = await fresh();
+    expect(() => h.remove('steps', {})).toThrow('умова');
+    expect(() => h.patch('steps', null, { text: '' })).toThrow('умова');
+  });
+
   it('невідома вкладка — помилка одразу, а не в таблиці', async () => {
     const h = await fresh();
     expect(() => h.append('nope', { id: 1 })).toThrow('Невідома вкладка');

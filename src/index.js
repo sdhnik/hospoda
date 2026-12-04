@@ -8,6 +8,8 @@
 //   const { products } = await h.read(['products']);
 //   await h.upsert('products', { id, name, updatedAt });   // локально в чергу
 //   await h.append('events', { id, date, … });
+//   await h.patch('ingredients', { name: 'Яйця' }, { productId });   // усі рядки за умовою
+//   await h.remove('steps', { recipeId });                          // видалити рядки за умовою
 //   await h.sync();                       // відправити чергу, коли є зв'язок
 
 import { TABS } from './schema.js';
@@ -20,7 +22,7 @@ export { TABS, tabList } from './schema.js';
 export { SheetError, sheetsApi, rowsToObjects, colLetter } from './sheets.js';
 export { AuthNeeded, loadGis, setToken } from './auth.js';
 export { GOOGLE, SCOPES, SPREADSHEET_TITLE } from './config.js';
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 
 export function createHospoda({ app = 'app', tabs = TABS, fetchFn = (...a) => fetch(...a) } = {}) {
   let session = { email: '', sheetId: '' };
@@ -120,6 +122,20 @@ export function createHospoda({ app = 'app', tabs = TABS, fetchFn = (...a) => fe
       return enqueue({ app, tab, kind: 'upsert', key, row: { updatedAt: new Date().toISOString(), ...row } });
     },
 
+    /** Змінити поля в усіх рядках за умовою (через чергу): patch('ingredients', { name: 'Яйця' }, { productId }). */
+    patch(tab, where, fields) {
+      checkTab(tab);
+      checkWhere(where);
+      return enqueue({ app, tab, kind: 'patch', where, fields });
+    },
+
+    /** Видалити всі рядки за умовою (через чергу): remove('steps', { recipeId }). */
+    remove(tab, where) {
+      checkTab(tab);
+      checkWhere(where);
+      return enqueue({ app, tab, kind: 'remove', where });
+    },
+
     /** Відправити чергу. Повертає { sent, skipped }. */
     async sync() {
       const id = needSheet();
@@ -135,6 +151,10 @@ export function createHospoda({ app = 'app', tabs = TABS, fetchFn = (...a) => fe
   function needSheet() {
     if (!session.sheetId) throw new Error('Таблицю ще не підключено');
     return session.sheetId;
+  }
+
+  function checkWhere(where) {
+    if (!where || !Object.keys(where).length) throw new Error('Потрібна умова: які рядки змінити');
   }
 
   function checkTab(tab) {

@@ -93,6 +93,10 @@ export function fakeGoogle({ token = 't1', email = 'me@gmail.com' } = {}) {
           f.sheets.push({ sheetId: f.sheets.length, title: p.title, cols: p.gridProperties.columnCount, rows: [] });
         }
         if (r.appendDimension) f.sheets.find((s) => s.sheetId === r.appendDimension.sheetId).cols += r.appendDimension.length;
+        if (r.deleteDimension) {
+          const { sheetId, startIndex, endIndex } = r.deleteDimension.range;
+          f.sheets.find((s) => s.sheetId === sheetId).rows.splice(startIndex, endIndex - startIndex);
+        }
       }
       return json({});
     }

@@ -37,7 +37,7 @@ export async function setMeta(key, value) {
   else await db.put('meta', value, key);
 }
 
-/** Поставити зміну в чергу. op: { app, tab, kind: 'append' | 'upsert', key?, row }. */
+/** Поставити зміну в чергу. op: { app, tab, kind: 'append' | 'upsert' | 'patch' | 'remove', key?, row?, where?, fields? }. */
 export async function enqueue(op) {
   const db = await openCore();
   return db.add('outbox', { ...op, queuedAt: new Date().toISOString() });
