@@ -5,7 +5,7 @@ export const GOOGLE = {
 };
 
 // Сервер входу (auth/worker.js на Cloudflare): постійний вхід без вікон. Порожньо — вхід лише на годину.
-export const AUTH_SERVER = '';
+export const AUTH_SERVER = 'https://hospoda-auth.sdhnik.workers.dev';
 
 // Лише те, що описано в політиці конфіденційності (site/privacy.html).
 export const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
