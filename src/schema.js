@@ -13,6 +13,7 @@ export const TABS = {
     // етап 3: етикетки
     'barcode', 'kcal100', 'protein100', 'carbs100', 'fat100', 'nutritionSource',
     'gramsPerPiece', // вага штуки для штучного (pcs): Піч рахує калорії, Комора — грами з рецептів у штуки
+    'nameEn', 'nameEl', // назви для магазину (англійська, грецька); порожньо — Комора бере зі словника
   ],
   events: ['id', 'date', 'productId', 'type', 'value', 'createdAt', 'seq', 'by'], // Комора, лише дописується
 
