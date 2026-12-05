@@ -17,11 +17,11 @@
 
     <section id="uk">
       <h1>Політика конфіденційності</h1>
-      <p class="muted">Діє з 3 грудня 2026 року. Стосується застосунків Господи: Комора, Піч і Безмін.</p>
+      <p class="muted">Діє з 5 грудня 2026 року. Стосується застосунків Господи: Комора, Піч і Безмін.</p>
 
       <h2>Коротко</h2>
       <ul>
-        <li>У Господи немає власного сервера. Ваші дані не надсилаються ні нам, ні третім особам.</li>
+        <li>У Господи немає сервера для ваших даних. Ваші дані не надсилаються ні нам, ні третім особам. Є лише маленький сервер входу, який допомагає не входити щогодини й нічого не зберігає (див. «Сервер входу»).</li>
         <li>Дані зберігаються в одній таблиці на вашому власному Google Drive і в копії в браузері вашого пристрою.</li>
         <li>Застосунки бачать лише файли, які створили самі, і не мають доступу до решти вашого Google Drive.</li>
         <li>Аналітики, реклами й файлів cookie для стеження немає.</li>
@@ -49,9 +49,11 @@
       <h2>Де зберігаються дані</h2>
       <ul>
         <li><strong>Google Drive:</strong> таблиця «Господа» у вашому обліковому записі. На неї поширюються умови й політика конфіденційності Google.</li>
-        <li><strong>Ваш пристрій:</strong> копія даних у сховищі браузера (IndexedDB), щоб застосунки працювали без інтернету.</li>
+        <li><strong>Ваш пристрій:</strong> копія даних у сховищі браузера (IndexedDB), щоб застосунки працювали без інтернету, а також зашифрований ключ оновлення входу Google.</li>
       </ul>
 
+      <h2>Сервер входу</h2>
+      <p>Токен доступу Google діє лише годину. Щоб не входити щогодини, під час входу застосунок передає одноразовий код від Google на сервер входу Господи (Cloudflare Workers). Сервер отримує від Google токен доступу й ключ оновлення, шифрує ключ і повертає все на ваш пристрій. Коли токен спливає, застосунок надсилає зашифрований ключ на сервер і отримує новий токен. Сервер нічого не зберігає, не бачить ваших даних і не має доступу до вашої таблиці без вашого пристрою. Cloudflare, як і будь-який хостинг, може бачити технічні дані запитів (наприклад, IP-адресу).</p>
       <h2>Сторонні сервіси</h2>
       <p>Коли ви скануєте штрихкод у Коморі, сам номер штрихкоду надсилається до відкритої бази <a href="https://world.openfoodfacts.org/">Open Food Facts</a>, щоб отримати поживну цінність продукту. Жодних ваших особистих даних разом з ним не надсилається. Застосунки розміщені на GitHub Pages, тож GitHub, як і будь-який хостинг, може бачити технічні дані запитів до сторінок (наприклад, IP-адресу).</p>
 
@@ -76,11 +78,11 @@
 
     <section id="en" lang="en">
       <h1>Privacy Policy</h1>
-      <p class="muted">Effective December 3, 2026. Applies to the Hospoda apps: Komora, Pich and Bezmin.</p>
+      <p class="muted">Effective December 5, 2026. Applies to the Hospoda apps: Komora, Pich and Bezmin.</p>
 
       <h2>Summary</h2>
       <ul>
-        <li>Hospoda has no server of its own. Your data is not sent to us or to any third party.</li>
+        <li>Hospoda has no server for your data. Your data is not sent to us or to any third party. There is only a small sign-in server that keeps you from signing in every hour and stores nothing (see “Sign-in server”).</li>
         <li>Your data is stored in one spreadsheet in your own Google Drive and in a copy in your device's browser.</li>
         <li>The apps can only see files they created themselves and have no access to the rest of your Google Drive.</li>
         <li>There is no analytics, no advertising and no tracking cookies.</li>
@@ -108,9 +110,11 @@
       <h2>Where data is stored</h2>
       <ul>
         <li><strong>Google Drive:</strong> the “Hospoda” spreadsheet in your account, covered by Google's own terms and privacy policy.</li>
-        <li><strong>Your device:</strong> a copy in the browser's storage (IndexedDB) so the apps work offline.</li>
+        <li><strong>Your device:</strong> a copy in the browser's storage (IndexedDB) so the apps work offline, and an encrypted Google sign-in refresh key.</li>
       </ul>
 
+      <h2>Sign-in server</h2>
+      <p>A Google access token is valid for only one hour. So that you don't have to sign in every hour, the app passes the one-time code from Google to the Hospoda sign-in server (Cloudflare Workers) when you sign in. The server gets an access token and a refresh key from Google, encrypts the key and returns everything to your device. When the token expires, the app sends the encrypted key to the server and gets a new token. The server stores nothing, never sees your data and cannot reach your spreadsheet without your device. Like any host, Cloudflare may see technical request data (such as your IP address).</p>
       <h2>Third-party services</h2>
       <p>When you scan a barcode in Komora, only the barcode number is sent to the open <a href="https://world.openfoodfacts.org/">Open Food Facts</a> database to look up the product's nutrition facts. No personal data is sent with it. The apps are hosted on GitHub Pages, so GitHub, like any host, may see technical request data such as your IP address.</p>
 

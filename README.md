@@ -56,6 +56,12 @@ h.keepSignedIn(() => sync());   // 1.2: тихе продовження вход
 
 Якщо ядро почне робити з даними щось нове — оновіть `site/privacy.html` у тому ж коміті.
 
+## Сервер входу (постійний вхід)
+
+`auth/worker.js` — Cloudflare Worker, що міняє код зі вікна Google на токен і зашифрований ключ оновлення, а потім видає нові токени без вікон. Нічого не зберігає; секрет — лише `GOOGLE_CLIENT_SECRET`. Публікується з `.github/workflows/auth.yml` за секретами репозиторію `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `GOOGLE_CLIENT_SECRET`. Ядро вмикає його, коли в `src/config.js` задано `AUTH_SERVER`; без нього вхід, як і раніше, на годину з тихим продовженням (`keepSignedIn`).
+
+Щоб ключ оновлення не спливав за 7 днів, застосунок у Google Cloud має бути в режимі **In production** (OAuth consent screen → Audience → Publish app).
+
 ## Розробка
 
 ```bash

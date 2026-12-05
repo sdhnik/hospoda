@@ -4,6 +4,9 @@ export const GOOGLE = {
   clientId: '386815180102-iap2ggg4vh3rgdc8uijethfmh55n4t4k.apps.googleusercontent.com',
 };
 
+// Сервер входу (auth/worker.js на Cloudflare): постійний вхід без вікон. Порожньо — вхід лише на годину.
+export const AUTH_SERVER = '';
+
 // Лише те, що описано в політиці конфіденційності (site/privacy.html).
 export const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 export const SCOPES = [DRIVE_SCOPE, 'openid', 'email'].join(' ');

@@ -17,13 +17,13 @@ import { TABS } from './schema.js';
 import { sheetsApi, SheetError } from './sheets.js';
 import { flush } from './outbox.js';
 import { getMeta, setMeta, enqueue, outboxCount } from './store.js';
-import { loadGis, restoreToken, validToken, tokenLeft, getToken, dropToken, revokeToken, fetchEmail, AuthNeeded } from './auth.js';
+import { loadGis, restoreToken, validToken, tokenLeft, canRenew, renewToken, getToken, dropToken, revokeToken, fetchEmail, AuthNeeded } from './auth.js';
 
 export { TABS, tabList } from './schema.js';
 export { SheetError, sheetsApi, rowsToObjects, colLetter } from './sheets.js';
-export { AuthNeeded, loadGis, setToken } from './auth.js';
+export { AuthNeeded, loadGis, setToken, setAuthServer } from './auth.js';
 export { GOOGLE, SCOPES, SPREADSHEET_TITLE } from './config.js';
-export const VERSION = '1.2.0';
+export const VERSION = '1.5.0';
 
 const RENEW_BEFORE = 10 * 60000;  // продовжуємо, коли токену лишилось менше 10 хвилин
 const RETRY_AFTER = 5 * 60000;    // вікно закрили чи не вдалося — не пробуємо знову 5 хвилин
@@ -36,15 +36,22 @@ export function createHospoda({ app = 'app', tabs = TABS, fetchFn = (...a) => fe
     await setMeta('session', session);
   };
 
-  /** Токен без вікна Google; 401 від Google → забути токен і кинути AuthNeeded. */
-  async function withApi(fn) {
-    const token = validToken();
+  /** Токен без вікна Google: дійсний або тихо оновлений сервером входу; інакше AuthNeeded. */
+  async function silentToken() {
+    const token = validToken() || (await renewToken(fetchFn));
     if (!token) throw new AuthNeeded();
+    return token;
+  }
+
+  /** 401 від Google → забути токен, один раз спробувати тихо оновити, інакше AuthNeeded. */
+  async function withApi(fn, retried = false) {
+    const token = await silentToken();
     try {
       return await fn(sheetsApi(token, fetchFn));
     } catch (err) {
       if (err instanceof SheetError && err.status === 401) {
         await dropToken();
+        if (!retried && canRenew()) return withApi(fn, true);
         throw new AuthNeeded();
       }
       if (err instanceof SheetError && err.status === 404 && session.sheetId) {
@@ -70,14 +77,14 @@ export function createHospoda({ app = 'app', tabs = TABS, fetchFn = (...a) => fe
       return {
         email: session.email,
         sheetId: session.sheetId,
-        signedIn: !!validToken(),
+        signedIn: !!validToken() || canRenew(),
         pending: await outboxCount(),
       };
     },
 
     /** Увійти. Лише з обробника дотику. consent — показати екран дозволів ще раз. */
     async signIn({ consent = false } = {}) {
-      const token = await getToken({ interactive: true, hint: session.email, consent });
+      const token = await getToken({ interactive: true, hint: session.email, consent, fetchFn });
       const email = await fetchEmail(token, fetchFn);
       if (session.email && email !== session.email) await saveSession({ sheetId: '' }); // інший акаунт — інша таблиця
       await saveSession({ email });
@@ -97,11 +104,11 @@ export function createHospoda({ app = 'app', tabs = TABS, fetchFn = (...a) => fe
       let busy = false;
       let pausedUntil = 0;
       const onTap = () => {
-        if (busy || !session.email || Date.now() < pausedUntil) return;
+        if (busy || !session.email || canRenew() || Date.now() < pausedUntil) return; // є сервер входу — оновиться без вікна
         if (tokenLeft() > RENEW_BEFORE) return;
         if (!window.google?.accounts?.oauth2) { loadGis().catch(() => {}); return; }
         busy = true;
-        getToken({ interactive: true, hint: session.email, force: true })
+        getToken({ interactive: true, hint: session.email, force: true, fetchFn })
           .then(() => onRenew(), () => { pausedUntil = Date.now() + RETRY_AFTER; })
           .finally(() => { busy = false; });
       };

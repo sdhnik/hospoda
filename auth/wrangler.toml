@@ -1,0 +1,6 @@
+# Сервер входу Господи. Публікується з .github/workflows/auth.yml.
+# Секрет GOOGLE_CLIENT_SECRET задається там само (з секретів репозиторію), у коді його немає.
+name = "hospoda-auth"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
