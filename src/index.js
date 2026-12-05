@@ -17,7 +17,7 @@ import { TABS } from './schema.js';
 import { sheetsApi, SheetError } from './sheets.js';
 import { flush } from './outbox.js';
 import { getMeta, setMeta, enqueue, outboxCount } from './store.js';
-import { loadGis, restoreToken, validToken, tokenLeft, canRenew, renewToken, getToken, dropToken, revokeToken, fetchEmail, AuthNeeded } from './auth.js';
+import { loadGis, restoreToken, validToken, tokenLeft, canRenew, needsConsent, renewToken, getToken, dropToken, revokeToken, fetchEmail, AuthNeeded } from './auth.js';
 
 export { TABS, tabList } from './schema.js';
 export { SheetError, sheetsApi, rowsToObjects, colLetter } from './sheets.js';
@@ -104,7 +104,7 @@ export function createHospoda({ app = 'app', tabs = TABS, fetchFn = (...a) => fe
       let busy = false;
       let pausedUntil = 0;
       const onTap = () => {
-        if (busy || !session.email || canRenew() || Date.now() < pausedUntil) return; // є сервер входу — оновиться без вікна
+        if (busy || !session.email || canRenew() || needsConsent() || Date.now() < pausedUntil) return; // із сервером входу — без вікна або лише з кнопки
         if (tokenLeft() > RENEW_BEFORE) return;
         if (!window.google?.accounts?.oauth2) { loadGis().catch(() => {}); return; }
         busy = true;

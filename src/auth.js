@@ -50,6 +50,9 @@ export async function restoreToken() {
 /** Чи можна взяти токен без вікна: є ключ оновлення й сервер входу. */
 export const canRenew = () => !!(authServer && rt);
 
+/** Сервер входу є, а ключа ще немає: перший вхід покаже екран згоди, тож лише з кнопки «Увійти». */
+export const needsConsent = () => !!(authServer && !rt);
+
 /** Для тестів і локальної перевірки: інша адреса сервера входу ('' — без сервера). */
 export function setAuthServer(url) { authServer = url; }
 
