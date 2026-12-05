@@ -26,7 +26,8 @@ export const TABS = {
   ingredients: ['recipeId', 'stage', 'order', 'productId', 'name', 'qty', 'note', 'grams', 'optional', 'role', 'scalable'],
   steps: ['recipeId', 'stage', 'order', 'text', 'tip', 'group', 'timerSec', 'timerLabel', 'kind', 'items'],
   sets: ['id', 'name', 'items', 'days', 'createdAt', 'updatedAt', 'deletedAt'],
-  cooklog: ['id', 'at', 'recipeId', 'setId', 'missing', 'used', 'portion', 'rating'], // лише дописується
+  cooklog: ['id', 'at', 'recipeId', 'setId', 'missing', 'used', 'portion', 'rating',
+    'kcal', 'protein'], // лише дописується; 1.6: калорії й білок страви (г), рахує Піч з етикеток Комори
   substitutions: ['id', 'fromProductId', 'toProductId', 'ratio', 'scope', 'allowed', 'updatedAt'],
   mealPlan: ['id', 'date', 'slot', 'recipeId', 'portion', 'status', 'locked', 'updatedAt'],
   buyRequests: ['id', 'productId', 'qty', 'reason', 'forWeek', 'status', 'createdAt', 'updatedAt'], // пише Піч, статус — Комора
