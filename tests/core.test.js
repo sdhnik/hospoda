@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createHospoda, setToken, setAuthServer, AuthNeeded, TABS, colLetter, rowsToObjects } from '../src/index.js';
-import { _reset, getMeta } from '../src/store.js';
+import { _reset, getMeta, setMeta } from '../src/store.js';
 import { sheetsApi } from '../src/sheets.js';
 import { fakeGoogle } from './fakeGoogle.js';
 
@@ -87,6 +87,20 @@ describe('підключення таблиці', () => {
 
     const again = await h.connect();
     expect(again).toMatchObject({ addedTabs: [], addedCols: {} });
+  });
+
+  it('нова версія ядра сама доповнює колонки при першій синхронізації, без повторного входу', async () => {
+    await fresh();
+    // Таблиця, підключена старою версією ядра: у журналі готування ще немає kcal і protein.
+    const old = { ...TABS, cooklog: TABS.cooklog.filter((c) => c !== 'kcal' && c !== 'protein') };
+    const id = await sheetsApi('t1', g.fetch).create(old);
+    await setMeta('session', { email: 'me@gmail.com', sheetId: id });
+    const h2 = createHospoda({ app: 'test', fetchFn: g.fetch });
+    await h2.init();
+    await h2.append('cooklog', { id: 'c1', at: '2026-12-05T08:00:00Z', recipeId: 'r1', kcal: 620, protein: 45 });
+    await h2.sync();
+    expect(g.header(id, 'cooklog')).toEqual(expect.arrayContaining(['kcal', 'protein']));
+    expect(g.table(id, 'cooklog')[0]).toMatchObject({ id: 'c1', kcal: '620', protein: '45' });
   });
 
   it('видалену таблицю забуває, і наступне підключення створює нову', async () => {

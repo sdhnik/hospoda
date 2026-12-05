@@ -23,7 +23,7 @@ export { TABS, tabList } from './schema.js';
 export { SheetError, sheetsApi, rowsToObjects, colLetter } from './sheets.js';
 export { AuthNeeded, loadGis, setToken, setAuthServer } from './auth.js';
 export { GOOGLE, SCOPES, SPREADSHEET_TITLE } from './config.js';
-export const VERSION = '1.6.0';
+export const VERSION = '1.6.1';
 
 const RENEW_BEFORE = 10 * 60000;  // продовжуємо, коли токену лишилось менше 10 хвилин
 const RETRY_AFTER = 5 * 60000;    // вікно закрили чи не вдалося — не пробуємо знову 5 хвилин
@@ -134,7 +134,7 @@ export function createHospoda({ app = 'app', tabs = TABS, fetchFn = (...a) => fe
           created = true;
         }
         const changes = created ? { addedTabs: Object.keys(tabs), addedCols: {} } : await api.ensureTabs(id, tabs);
-        await saveSession({ sheetId: id });
+        await saveSession({ sheetId: id, schema: schemaKey(id) });
         return { id, created, ...changes };
       });
     },
@@ -142,7 +142,7 @@ export function createHospoda({ app = 'app', tabs = TABS, fetchFn = (...a) => fe
     /** Прочитати вкладки: { tab: [рядок, …] } (кожен рядок — об'єкт за заголовками, з _row). */
     async read(names) {
       const id = needSheet();
-      const r = await withApi((api) => api.read(id, names));
+      const r = await withApi(async (api) => { await ensureSchema(api, id); return api.read(id, names); });
       return Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v.rows]));
     },
 
@@ -175,7 +175,7 @@ export function createHospoda({ app = 'app', tabs = TABS, fetchFn = (...a) => fe
     /** Відправити чергу. Повертає { sent, skipped }. */
     async sync() {
       const id = needSheet();
-      return withApi((api) => flush(api, id));
+      return withApi(async (api) => { await ensureSchema(api, id); return flush(api, id); });
     },
 
     /** Посилання на таблицю в Google Sheets. */
@@ -183,6 +183,15 @@ export function createHospoda({ app = 'app', tabs = TABS, fetchFn = (...a) => fe
       return session.sheetId ? `https://docs.google.com/spreadsheets/d/${session.sheetId}/edit` : '';
     },
   };
+
+  // 1.6: нова версія ядра сама доповнює таблицю новими колонками при першому читанні чи записі,
+  // без повторного входу (раніше це робив лише connect після «Увійти»). Раз на версію й таблицю.
+  const schemaKey = (id) => `${id}:${VERSION}:${Object.values(tabs).flat().length}`;
+  async function ensureSchema(api, id) {
+    if (session.schema === schemaKey(id)) return;
+    await api.ensureTabs(id, tabs);
+    await saveSession({ schema: schemaKey(id) });
+  }
 
   function needSheet() {
     if (!session.sheetId) throw new Error('Таблицю ще не підключено');
