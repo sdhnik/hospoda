@@ -12,6 +12,7 @@ export const TABS = {
     'shelfLifeDays', 'archived', 'deleted', 'updatedAt', 'pantry',
     // етап 3: етикетки
     'barcode', 'kcal100', 'protein100', 'carbs100', 'fat100', 'nutritionSource',
+    'gramsPerPiece', // вага штуки для штучного (pcs): Піч рахує калорії, Комора — грами з рецептів у штуки
   ],
   events: ['id', 'date', 'productId', 'type', 'value', 'createdAt', 'seq', 'by'], // Комора, лише дописується
 

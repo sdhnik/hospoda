@@ -11,7 +11,7 @@
 ## Підключення в застосунку
 
 ```bash
-npm install github:sdhnik/hospoda#1.2.0
+npm install github:sdhnik/hospoda#1.3.0
 ```
 
 ```js
