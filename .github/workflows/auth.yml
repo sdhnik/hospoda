@@ -29,6 +29,7 @@ jobs:
           if [ -n "$missing" ]; then echo "::warning::Сервер входу не опубліковано: немає секретів$missing"; exit 0; fi
           echo "READY=1" >> "$GITHUB_ENV"
       - if: env.READY == '1'
+        id: deploy
         uses: cloudflare/wrangler-action@v4
         env:
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
@@ -41,7 +42,12 @@ jobs:
       - if: env.READY == '1'
         name: Перевірка
         run: |
+          url="${{ steps.deploy.outputs.deployment-url }}"
+          [ -n "$url" ] || url="https://hospoda-auth.sdhnik.workers.dev"
+          echo "Адреса сервера: $url"
           sleep 5
-          url=$(curl -s -H "Authorization: Bearer ${{ secrets.CLOUDFLARE_API_TOKEN }}" "https://api.cloudflare.com/client/v4/accounts/${{ secrets.CLOUDFLARE_ACCOUNT_ID }}/workers/subdomain" | sed -n 's/.*"subdomain":"\([^"]*\)".*/\1/p')
-          echo "Адреса сервера: https://hospoda-auth.$url.workers.dev"
-          curl -sf "https://hospoda-auth.$url.workers.dev/" && echo
+          curl -sf "$url/" && echo
+          # Фальшивий код: правильний client secret дає invalid_grant, неправильний — invalid_client.
+          r=$(curl -s -X POST -H "Origin: https://sdhnik.github.io" -H "X-Requested-With: XmlHttpRequest" -H "Content-Type: application/json" -d '{"code":"test"}' "$url/exchange")
+          echo "Обмін фальшивого коду: $r"
+          echo "$r" | grep -q invalid_grant || { echo "::error::Google не прийняв client secret: $r"; exit 1; }
