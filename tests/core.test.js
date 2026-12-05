@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach } from 'vitest';
-import { createHospoda, setToken, AuthNeeded, TABS, colLetter, rowsToObjects } from '../src/index.js';
+import { createHospoda, setToken, setAuthServer, AuthNeeded, TABS, colLetter, rowsToObjects } from '../src/index.js';
 import { _reset, getMeta } from '../src/store.js';
 import { sheetsApi } from '../src/sheets.js';
 import { fakeGoogle } from './fakeGoogle.js';
@@ -9,6 +9,7 @@ let n = 0;
 let g;
 
 async function fresh({ token = true } = {}) {
+  setAuthServer(''); // тут перевіряємо вхід без сервера; із сервером — auth-server.test.js
   await _reset(`hospoda-test-${n++}`);
   g = fakeGoogle();
   if (token) await setToken('t1');
