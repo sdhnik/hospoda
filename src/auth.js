@@ -179,7 +179,7 @@ function codeFlow(google, { hint, consent, fetchFn }) {
       },
       error_callback: (e) => reject(popupError(e)),
     });
-    client.requestAccessToken();
+    client.requestCode(); // у клієнта коду — requestCode, а не requestAccessToken
   });
 }
 

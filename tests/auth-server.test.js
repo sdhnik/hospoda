@@ -33,7 +33,7 @@ function setup() {
     google: {
       accounts: {
         oauth2: {
-          initCodeClient: (o) => ({ requestAccessToken: () => { st.prompts.push(o.prompt); o.callback({ code: 'C', scope: o.scope }); } }),
+          initCodeClient: (o) => ({ requestCode: () => { st.prompts.push(o.prompt); o.callback({ code: 'C', scope: o.scope }); } }),
           hasGrantedAllScopes: () => true,
           revoke: () => {},
         },
