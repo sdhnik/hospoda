@@ -13,6 +13,7 @@ export class AuthNeeded extends Error {
 
 let mem = null; // { token, expiresAt }
 let gisPromise = null;
+let inFlight = null; // запит у вікні Google, що вже відкрите
 const MARGIN = 60000; // токен, якому лишилась хвилина, уже не беремо
 
 /** Завантажити скрипт Google заздалегідь: requestAccessToken має викликатись одразу після дотику. */
@@ -64,7 +65,9 @@ export function getToken({ interactive = false, hint = '', consent = false, forc
     loadGis();
     return Promise.reject(new Error('Вхід Google ще завантажується, спробуйте за мить'));
   }
-  return new Promise((resolve, reject) => {
+  // Дотик на «Увійти» може збігтися з тихим продовженням — одне вікно Google на двох.
+  if (inFlight) return inFlight;
+  inFlight = new Promise((resolve, reject) => {
     const client = google.accounts.oauth2.initTokenClient({
       client_id: GOOGLE.clientId,
       scope: SCOPES,
@@ -86,7 +89,8 @@ export function getToken({ interactive = false, hint = '', consent = false, forc
       )),
     });
     client.requestAccessToken();
-  });
+  }).finally(() => { inFlight = null; });
+  return inFlight;
 }
 
 /** Токен прострочено (Google відповів 401) — забути його. */
