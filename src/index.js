@@ -11,18 +11,22 @@
 //   await h.patch('ingredients', { name: 'Яйця' }, { productId });   // усі рядки за умовою
 //   await h.remove('steps', { recipeId });                          // видалити рядки за умовою
 //   await h.sync();                       // відправити чергу, коли є зв'язок
+//   h.keepSignedIn(() => runSync());      // 1.2: тихе продовження входу на дотик
 
 import { TABS } from './schema.js';
 import { sheetsApi, SheetError } from './sheets.js';
 import { flush } from './outbox.js';
 import { getMeta, setMeta, enqueue, outboxCount } from './store.js';
-import { loadGis, restoreToken, validToken, getToken, dropToken, revokeToken, fetchEmail, AuthNeeded } from './auth.js';
+import { loadGis, restoreToken, validToken, tokenLeft, getToken, dropToken, revokeToken, fetchEmail, AuthNeeded } from './auth.js';
 
 export { TABS, tabList } from './schema.js';
 export { SheetError, sheetsApi, rowsToObjects, colLetter } from './sheets.js';
 export { AuthNeeded, loadGis, setToken } from './auth.js';
 export { GOOGLE, SCOPES, SPREADSHEET_TITLE } from './config.js';
-export const VERSION = '1.1.0';
+export const VERSION = '1.2.0';
+
+const RENEW_BEFORE = 10 * 60000;  // продовжуємо, коли токену лишилось менше 10 хвилин
+const RETRY_AFTER = 5 * 60000;    // вікно закрили чи не вдалося — не пробуємо знову 5 хвилин
 
 export function createHospoda({ app = 'app', tabs = TABS, fetchFn = (...a) => fetch(...a) } = {}) {
   let session = { email: '', sheetId: '' };
@@ -78,6 +82,31 @@ export function createHospoda({ app = 'app', tabs = TABS, fetchFn = (...a) => fe
       if (session.email && email !== session.email) await saveSession({ sheetId: '' }); // інший акаунт — інша таблиця
       await saveSession({ email });
       return h.status();
+    },
+
+    /**
+     * Тихе продовження входу (1.2). Токен Google живе годину, а відкрити вікно Google браузер
+     * дозволяє лише після дотику. Тож на перший дотик, коли токен скоро сплине або вже сплив,
+     * ядро саме просить новий: вікно Google з'являється на мить і закривається без питань
+     * (акаунт підказуємо, дозволи вже дано). Працює, лише якщо людина колись уже входила.
+     * onRenew викликається після вдалого продовження — зручно запустити синхронізацію.
+     * Повертає функцію, що вимикає продовження.
+     */
+    keepSignedIn(onRenew = () => {}) {
+      if (typeof document === 'undefined') return () => {};
+      let busy = false;
+      let pausedUntil = 0;
+      const onTap = () => {
+        if (busy || !session.email || Date.now() < pausedUntil) return;
+        if (tokenLeft() > RENEW_BEFORE) return;
+        if (!window.google?.accounts?.oauth2) { loadGis().catch(() => {}); return; }
+        busy = true;
+        getToken({ interactive: true, hint: session.email, force: true })
+          .then(() => onRenew(), () => { pausedUntil = Date.now() + RETRY_AFTER; })
+          .finally(() => { busy = false; });
+      };
+      document.addEventListener('click', onTap, true);
+      return () => document.removeEventListener('click', onTap, true);
     },
 
     /** Вийти й відкликати доступ. Черга лишається: відправиться після наступного входу. */

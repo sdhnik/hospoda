@@ -41,6 +41,9 @@ export async function restoreToken() {
 
 export const validToken = () => (mem && mem.expiresAt > Date.now() + MARGIN ? mem.token : null);
 
+/** Скільки мс лишилось токену (0 — немає або прострочений). */
+export const tokenLeft = () => (mem ? Math.max(0, mem.expiresAt - Date.now()) : 0);
+
 /** Для тестів і для середовищ без Google: покласти токен напряму. */
 export async function setToken(token, expiresInSec = 3600) {
   mem = { token, expiresAt: Date.now() + expiresInSec * 1000 };
@@ -50,9 +53,10 @@ export async function setToken(token, expiresInSec = 3600) {
 /**
  * Токен доступу. interactive — лише з обробника дотику: може відкрити вікно Google.
  * hint — пошта, щоб Google не питав, який акаунт. consent — показати екран дозволів ще раз.
+ * force — попросити новий токен, навіть якщо старий ще дійсний (продовження до того, як сплине).
  */
-export function getToken({ interactive = false, hint = '', consent = false } = {}) {
-  const t = !consent && validToken();
+export function getToken({ interactive = false, hint = '', consent = false, force = false } = {}) {
+  const t = !consent && !force && validToken();
   if (t) return Promise.resolve(t);
   if (!interactive) return Promise.reject(new AuthNeeded());
   const google = typeof window !== 'undefined' ? window.google : null;

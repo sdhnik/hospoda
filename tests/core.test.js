@@ -239,4 +239,47 @@ describe('вхід і вихід', () => {
       delete globalThis.window;
     }
   });
+
+  it('тихе продовження: дотик із простроченим токеном бере новий, із свіжим — нічого', async () => {
+    const h = await fresh();
+    const listeners = [];
+    let asked = [];
+    globalThis.window = {
+      google: {
+        accounts: {
+          oauth2: {
+            initTokenClient: (o) => ({ requestAccessToken: () => { asked.push(o); o.callback({ access_token: 't2', expires_in: 3600 }); } }),
+            hasGrantedAllScopes: () => true,
+            revoke: () => {},
+          },
+        },
+      },
+    };
+    globalThis.document = {
+      addEventListener: (type, fn) => listeners.push(fn),
+      removeEventListener: (type, fn) => listeners.splice(listeners.indexOf(fn), 1),
+    };
+    try {
+      await h.signIn();
+      asked = [];
+      let renewed = 0;
+      const stop = h.keepSignedIn(() => { renewed++; });
+      listeners[0]();
+      expect(asked.length).toBe(0); // токен свіжий
+
+      await setToken('old', 300); // лишилось 5 хвилин
+      listeners[0]();
+      await new Promise((r) => setTimeout(r, 10));
+      expect(asked.length).toBe(1);
+      expect(asked[0].login_hint).toBe('me@gmail.com');
+      expect(renewed).toBe(1);
+      expect((await h.status()).signedIn).toBe(true);
+
+      stop();
+      expect(listeners.length).toBe(0);
+    } finally {
+      delete globalThis.window;
+      delete globalThis.document;
+    }
+  });
 });
