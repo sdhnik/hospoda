@@ -23,7 +23,7 @@ export { TABS, tabList } from './schema.js';
 export { SheetError, sheetsApi, rowsToObjects, colLetter } from './sheets.js';
 export { AuthNeeded, loadGis, setToken, setAuthServer } from './auth.js';
 export { GOOGLE, SCOPES, SPREADSHEET_TITLE } from './config.js';
-export const VERSION = '1.8.0';
+export const VERSION = '1.9.0';
 
 const RENEW_BEFORE = 10 * 60000;  // продовжуємо, коли токену лишилось менше 10 хвилин
 const RETRY_AFTER = 5 * 60000;    // вікно закрили чи не вдалося — не пробуємо знову 5 хвилин

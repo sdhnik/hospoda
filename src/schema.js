@@ -20,6 +20,7 @@ export const TABS = {
     // 1.8: етикетка кожного штрихкоду (різні марки), JSON { код: { name, kcal100, protein100, carbs100, fat100, packSize } };
     // codeNow — марка, яку купили останньою: її цифри стоять у kcal100…fat100 товару, тож Піч і Безмін нічого не міняють
     'codeLabels', 'codeNow',
+    'aisle', // 1.9: відділ магазину (produce, bread, meat, dairy, frozen, grocery, spices, sweet, drink, home, other); порожньо — Комора бере за іконкою
   ],
   events: ['id', 'date', 'productId', 'type', 'value', 'createdAt', 'seq', 'by'], // Комора, лише дописується
 
