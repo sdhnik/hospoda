@@ -21,6 +21,9 @@ export const TABS = {
     // codeNow — марка, яку купили останньою: її цифри стоять у kcal100…fat100 товару, тож Піч і Безмін нічого не міняють
     'codeLabels', 'codeNow',
     'aisle', // 1.9: відділ магазину (produce, bread, meat, dairy, frozen, grocery, spices, sweet, drink, home, other); порожньо — Комора бере за іконкою
+    // 1.10: для генератора меню (швидкопсувне — рівно на тиждень)
+    'openDays', // скільки днів живе відкрита упаковка (кокосове молоко 3, томати в банці 4); порожньо — як shelfLifeDays
+    'freezable', // залишок можна заморозити (м'ясо, риба, хліб): true / порожньо
   ],
   events: ['id', 'date', 'productId', 'type', 'value', 'createdAt', 'seq', 'by'], // Комора, лише дописується
 
