@@ -40,7 +40,8 @@ export const TABS = {
     'kcal', 'protein'], // лише дописується; 1.6: калорії й білок страви (г), рахує Піч з етикеток Комори
   substitutions: ['id', 'fromProductId', 'toProductId', 'ratio', 'scope', 'allowed', 'updatedAt'],
   mealPlan: ['id', 'date', 'slot', 'recipeId', 'portion', 'status', 'locked', 'updatedAt'],
-  buyRequests: ['id', 'productId', 'qty', 'reason', 'forWeek', 'status', 'createdAt', 'updatedAt'], // пише Піч, статус — Комора
+  buyRequests: ['id', 'productId', 'qty', 'reason', 'forWeek', 'status', 'createdAt', 'updatedAt', // пише Піч, статус — Комора
+    'need'], // 1.11: потреба плану на тиждень (одиниці Комори); qty — скільки докупити до запасу на час розрахунку
 
   // Безмін
   weights: ['id', 'date', 'kg', 'snackYesterday', 'createdAt'],
