@@ -42,6 +42,9 @@ export const TABS = {
   mealPlan: ['id', 'date', 'slot', 'recipeId', 'portion', 'status', 'locked', 'updatedAt'],
   buyRequests: ['id', 'productId', 'qty', 'reason', 'forWeek', 'status', 'createdAt', 'updatedAt', // пише Піч, статус — Комора
     'need'], // 1.11: потреба плану на тиждень (одиниці Комори); qty — скільки докупити до запасу на час розрахунку
+  // 1.12: заморожені залишки — пише Піч («Заморозив»), Комора читає. grams — скільки пішло в морозилку,
+  // date — коли; status frozen / thrown (викинули). Що з морозилки приготували — видно з cooklog.
+  freezer: ['id', 'productId', 'grams', 'date', 'status', 'createdAt', 'updatedAt'],
 
   // Безмін
   weights: ['id', 'date', 'kg', 'snackYesterday', 'createdAt'],
