@@ -13,14 +13,19 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && cp -r site/. _site/",
-    "test": "vitest run"
+    "test": "vitest run",
+    "check:lock": "node scripts/check-lockfile.mjs",
+    "bump": "node scripts/bump-version.mjs"
+  },
+  "engines": {
+    "node": ">=22 <23"
   },
   "dependencies": {
     "idb": "^8.0.4"
   },
   "devDependencies": {
     "fake-indexeddb": "^6.2.8",
-    "vite": "^8.3.8",
+    "vite": "8.4.1",
     "vitest": "^5.1.1"
   }
 }
