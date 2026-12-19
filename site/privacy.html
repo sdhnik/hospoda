@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- PK-03 (FAM-101): статична сторінка без скриптів — лише власні стилі й зображення. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Політика конфіденційності — Господа · Privacy Policy — Hospoda</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -17,11 +19,11 @@
 
     <section id="uk">
       <h1>Політика конфіденційності</h1>
-      <p class="muted">Діє з 5 грудня 2026 року. Стосується застосунків Господи: Комора, Піч і Безмін.</p>
+      <p class="muted">Діє з 19 грудня 2026 року. Стосується застосунків Господи: Комора, Піч і Безмін.</p>
 
       <h2>Коротко</h2>
       <ul>
-        <li>У Господи немає сервера для ваших даних. Ваші дані не надсилаються ні нам, ні третім особам. Є лише маленький сервер входу, який допомагає не входити щогодини й нічого не зберігає (див. «Сервер входу»).</li>
+        <li>У Господи немає сервера для ваших даних. Ваші дані не надсилаються нам. Стороннім сервісам іде лише те, що потрібно для функції, якою ви самі користуєтесь: номер штрихкоду — Open Food Facts, фото етикетки — Google Gemini (див. «Сторонні сервіси»). Є лише маленький сервер входу, який допомагає не входити щогодини й нічого не зберігає (див. «Сервер входу»).</li>
         <li>Дані зберігаються в одній таблиці на вашому власному Google Drive і в копії в браузері вашого пристрою.</li>
         <li>Застосунки бачать лише файли, які створили самі, і не мають доступу до решти вашого Google Drive.</li>
         <li>Аналітики, реклами й файлів cookie для стеження немає.</li>
@@ -57,6 +59,11 @@
       <h2>Сторонні сервіси</h2>
       <p>Коли ви скануєте штрихкод у Коморі, сам номер штрихкоду надсилається до відкритої бази <a href="https://world.openfoodfacts.org/">Open Food Facts</a>, щоб отримати поживну цінність продукту. Жодних ваших особистих даних разом з ним не надсилається. Застосунки розміщені на GitHub Pages, тож GitHub, як і будь-який хостинг, може бачити технічні дані запитів до сторінок (наприклад, IP-адресу).</p>
 
+      <h3>Фото етикеток (Google Gemini)</h3>
+      <p>У Коморі можна сфотографувати таблицю поживної цінності, щоб числа заповнились самі. Ця функція працює, лише якщо ви самі додали в налаштуваннях власний ключ Google Gemini і натиснули «Фото таблиці». Тоді фото зменшується на телефоні, перекодовується без метаданих (зокрема без геолокації) і разом із запитом прочитати таблицю надсилається напряму з вашого пристрою до Google Gemini API під вашим ключем. Нам фото не надсилається й ніде, крім Google, не зберігається. Як Google обробляє фото, визначають <a href="https://ai.google.dev/gemini-api/terms">умови Gemini API</a>: вони залежать від того, чи підключено до ключа оплату, і від вашої країни; для користувачів у Європейській економічній зоні діють окремі правила. Знімайте лише етикетку продукту, без документів, чеків і людей у кадрі. Ключ Gemini зберігається лише в браузері вашого пристрою, не потрапляє в таблицю й у резервну копію.</p>
+      <h3>Автоматичне меню (GitHub Actions)</h3>
+      <p>Якщо в Печі увімкнено «Складати меню автоматично», щосуботи завдання GitHub Actions у репозиторії Печі складає меню на наступний тиждень. Воно входить у Google окремим службовим акаунтом, якому власник вручну надав доступ лише до таблиці «Господа». Завдання читає таблицю (зокрема дані Безміна, потрібні для порцій) і дописує план і закупи. Ключ службового акаунта зберігається як секрет GitHub. Журнал завдання публічний, тому в нього пишуться лише службові статуси й лічильники, без назв страв і продуктів, кількостей, залишків чи даних про вагу. Щоб вимкнути цей доступ, вимкніть перемикач у Печі або приберіть службовий акаунт зі спільного доступу до таблиці.</p>
+
       <h2>Як видалити дані або відкликати доступ</h2>
       <ul>
         <li>Видаліть таблицю «Господа» зі свого Google Drive.</li>
@@ -78,11 +85,11 @@
 
     <section id="en" lang="en">
       <h1>Privacy Policy</h1>
-      <p class="muted">Effective December 5, 2026. Applies to the Hospoda apps: Komora, Pich and Bezmin.</p>
+      <p class="muted">Effective December 19, 2026. Applies to the Hospoda apps: Komora, Pich and Bezmin.</p>
 
       <h2>Summary</h2>
       <ul>
-        <li>Hospoda has no server for your data. Your data is not sent to us or to any third party. There is only a small sign-in server that keeps you from signing in every hour and stores nothing (see “Sign-in server”).</li>
+        <li>Hospoda has no server for your data. Your data is not sent to us. Third-party services receive only what a feature you choose to use needs: a barcode number goes to Open Food Facts, a label photo goes to Google Gemini (see “Third-party services”). There is only a small sign-in server that keeps you from signing in every hour and stores nothing (see “Sign-in server”).</li>
         <li>Your data is stored in one spreadsheet in your own Google Drive and in a copy in your device's browser.</li>
         <li>The apps can only see files they created themselves and have no access to the rest of your Google Drive.</li>
         <li>There is no analytics, no advertising and no tracking cookies.</li>
@@ -117,6 +124,11 @@
       <p>A Google access token is valid for only one hour. So that you don't have to sign in every hour, the app passes the one-time code from Google to the Hospoda sign-in server (Cloudflare Workers) when you sign in. The server gets an access token and a refresh key from Google, encrypts the key and returns everything to your device. When the token expires, the app sends the encrypted key to the server and gets a new token. The server stores nothing, never sees your data and cannot reach your spreadsheet without your device. Like any host, Cloudflare may see technical request data (such as your IP address).</p>
       <h2>Third-party services</h2>
       <p>When you scan a barcode in Komora, only the barcode number is sent to the open <a href="https://world.openfoodfacts.org/">Open Food Facts</a> database to look up the product's nutrition facts. No personal data is sent with it. The apps are hosted on GitHub Pages, so GitHub, like any host, may see technical request data such as your IP address.</p>
+
+      <h3>Label photos (Google Gemini)</h3>
+      <p>In Komora you can photograph a nutrition table so the numbers are filled in automatically. This works only if you added your own Google Gemini key in the settings and tapped “Label photo”. The photo is then downsized on the phone, re-encoded without metadata (including location) and sent, together with a request to read the table, directly from your device to the Google Gemini API under your key. The photo is not sent to us and is not stored anywhere except by Google. How Google processes it is governed by the <a href="https://ai.google.dev/gemini-api/terms">Gemini API terms</a>: they depend on whether billing is enabled for the key and on your country, and separate rules apply to users in the European Economic Area. Photograph only the product label, without documents, receipts or people in the frame. The Gemini key is stored only in your device's browser and is not written to the spreadsheet or to backups.</p>
+      <h3>Automatic menu (GitHub Actions)</h3>
+      <p>If “Make the menu automatically” is on in Pich, a GitHub Actions job in the Pich repository builds next week's menu every Saturday. It signs in to Google with a separate service account that the owner manually shared on the “Hospoda” spreadsheet only. The job reads the spreadsheet (including the Bezmin data needed for portions) and adds the plan and shopping requests. The service account key is kept as a GitHub secret. The job log is public, so it contains only status messages and counts, with no dish or product names, quantities, stock or weight data. To stop this access, turn the switch off in Pich or remove the service account from the spreadsheet's sharing.</p>
 
       <h2>Deleting your data or revoking access</h2>
       <ul>

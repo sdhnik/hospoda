@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- PK-03 (FAM-101): статична сторінка без скриптів — лише власні стилі й зображення. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="google-site-verification" content="lM4-YEMa2Aq5iuGptIdLX-6rXRRgYL-BhZAvIy5oQR8" />
   <title>Господа — особисті застосунки для дому</title>
   <meta name="description" content="Господа — сімейство невеликих застосунків для дому: Комора, Піч і Безмін. Дані зберігаються лише на вашому Google Drive.">
@@ -43,7 +45,7 @@
     </div>
 
     <div class="card">
-      <h2 style="margin-top:0">Як зберігаються дані</h2>
+      <h2 class="flush">Як зберігаються дані</h2>
       <p>Господа не має власного сервера. Ви входите через Google, і застосунки створюють на вашому Google Drive одну таблицю «Господа». Вони бачать лише файли, які створили самі, і не мають доступу до решти вашого Drive. Детальніше — у <a href="privacy.html">політиці конфіденційності</a>.</p>
     </div>
 

@@ -5,14 +5,28 @@ const $ = (id) => document.getElementById(id);
 const log = (msg, err = false) => {
   const line = `${new Date().toLocaleTimeString('uk-UA')}  ${msg}`;
   const pre = $('log');
-  pre.innerHTML = `<span${err ? ' class="err"' : ''}>${line.replace(/</g, '&lt;')}</span>\n${pre.innerHTML}`;
+  // PK-03 (FAM-101): текст лише через textContent, без innerHTML. Новий рядок — зверху, як і раніше.
+  const span = document.createElement('span');
+  if (err) span.className = 'err';
+  span.textContent = line;
+  pre.prepend(span, '\n');
 };
 
 async function render() {
   const s = await h.status();
   $('version').textContent = VERSION;
   $('who').textContent = s.signedIn ? s.email || 'увійшли' : s.email ? `${s.email} (вхід минув)` : 'не увійшли';
-  $('sheet').innerHTML = s.sheetId ? `<a href="${h.sheetUrl()}" target="_blank" rel="noopener">відкрити в Google Sheets</a>` : 'не підключено';
+  const sheet = $('sheet');
+  if (s.sheetId) {
+    const a = document.createElement('a');
+    a.href = h.sheetUrl();
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = 'відкрити в Google Sheets';
+    sheet.replaceChildren(a);
+  } else {
+    sheet.textContent = 'не підключено';
+  }
   $('pending').textContent = String(s.pending);
   for (const id of ['connect', 'sync', 'read']) $(id).disabled = !s.signedIn;
   $('sync').disabled ||= !s.sheetId;
