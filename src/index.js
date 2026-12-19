@@ -12,18 +12,26 @@
 //   await h.remove('steps', { recipeId });                          // видалити рядки за умовою
 //   await h.sync();                       // відправити чергу, коли є зв'язок
 //   h.keepSignedIn(() => runSync());      // 1.2: тихе продовження входу на дотик
+//   onStorageEvent((e) => …);             // 1.13: база оновлена іншою вкладкою, оновлення чекає, несумісність
 
 import { TABS } from './schema.js';
 import { sheetsApi, SheetError } from './sheets.js';
-import { flush } from './outbox.js';
-import { getMeta, setMeta, enqueue, outboxCount } from './store.js';
+import { flush, queueState } from './outbox.js';
+import { getMeta, setMeta, enqueue, outboxCount, storageStatus, assertStorageWritable } from './store.js';
+import { VERSION, compareVersions, isVersion } from './version.js';
+import { writerCheck, writerBlocked } from './gate.js';
 import { loadGis, restoreToken, validToken, tokenLeft, canRenew, needsConsent, renewToken, getToken, dropToken, revokeToken, fetchEmail, AuthNeeded } from './auth.js';
 
 export { TABS, tabList } from './schema.js';
 export { SheetError, sheetsApi, rowsToObjects, colLetter } from './sheets.js';
 export { AuthNeeded, loadGis, setToken, setAuthServer } from './auth.js';
 export { GOOGLE, SCOPES, SPREADSHEET_TITLE } from './config.js';
-export const VERSION = '1.12.0';
+export { VERSION, compareVersions } from './version.js';
+export { UpdateRequired, openDbSafe, inspectDb } from './idb.js';
+export { onStorageEvent } from './store.js';
+export { OP_FORMAT_WRITE, OP_FORMAT_MIN, OP_FORMAT_MAX, whyHeld, planQueue } from './format.js';
+export { writerCheck, assertCanWrite } from './gate.js';
+export { MIN_WRITER_KEY } from './sheets.js';
 
 const RENEW_BEFORE = 10 * 60000;  // продовжуємо, коли токену лишилось менше 10 хвилин
 const RETRY_AFTER = 5 * 60000;    // вікно закрили чи не вдалося — не пробуємо знову 5 хвилин
@@ -72,14 +80,27 @@ export function createHospoda({ app = 'app', tabs = TABS, fetchFn = (...a) => fe
       return h.status();
     },
 
-    /** Поточний стан для інтерфейсу. */
+    /**
+     * Поточний стан для інтерфейсу.
+     * 1.13: held — скільки змін у черзі чекають оновлення застосунку (heldReason — чому);
+     * storage — стан бази { access: 'full' | 'read' | 'none', reason };
+     * writeBlockedBy — версія ядра, якої вимагає таблиця для запису ('' — запис дозволено).
+     */
     async status() {
-      return {
+      const storage = await storageStatus();
+      const base = {
         email: session.email,
         sheetId: session.sheetId,
         signedIn: !!validToken() || canRenew(),
-        pending: await outboxCount(),
+        pending: 0,
+        held: 0,
+        heldReason: '',
+        storage,
+        writeBlockedBy: writeBlockedBy,
       };
+      if (storage.access === 'none') return base;
+      const q = await queueState(tabs);
+      return { ...base, pending: await outboxCount(), held: q.held.length, heldReason: q.reason };
     },
 
     /** Увійти. Лише з обробника дотику. consent — показати екран дозволів ще раз. */
@@ -125,6 +146,7 @@ export function createHospoda({ app = 'app', tabs = TABS, fetchFn = (...a) => fe
 
     /** Знайти таблицю «Господа» або створити її, потім доповнити вкладки до схеми. */
     async connect({ create = true } = {}) {
+      await assertStorageWritable(); // інакше створили б таблицю чи колонки, а запам'ятати не змогли
       return withApi(async (api) => {
         let id = session.sheetId || (await api.find());
         let created = false;
@@ -132,6 +154,11 @@ export function createHospoda({ app = 'app', tabs = TABS, fetchFn = (...a) => fe
           if (!create) return null;
           id = await api.create(tabs);
           created = true;
+        }
+        if (!created && !(await mayWrite(api, id))) {
+          // Таблицю веде новіша версія: підключаємось лише для читання, вкладок і колонок не чіпаємо.
+          await saveSession({ sheetId: id });
+          return { id, created, addedTabs: [], addedCols: {}, writeBlockedBy };
         }
         const changes = created ? { addedTabs: Object.keys(tabs), addedCols: {} } : await api.ensureTabs(id, tabs);
         await saveSession({ sheetId: id, schema: schemaKey(id) });
@@ -172,10 +199,39 @@ export function createHospoda({ app = 'app', tabs = TABS, fetchFn = (...a) => fe
       return enqueue({ app, tab, kind: 'remove', where });
     },
 
-    /** Відправити чергу. Повертає { sent, skipped }. */
+    /**
+     * Відправити чергу. Повертає { sent, skipped, held, heldReason }.
+     * 1.13: якщо таблиця вимагає новішого ядра для запису — нічого не пише, черга лишається цілою,
+     * кидає UpdateRequired (reason 'sheet-min-writer'). Записи, яких це ядро не знає, чекають (held).
+     */
     async sync() {
       const id = needSheet();
-      return withApi(async (api) => { await ensureSchema(api, id); return flush(api, id); });
+      // База на пристрої новіша й незнайома — не відправляємо нічого: прибрати відправлене з черги
+      // ми б не змогли, і ті самі зміни пішли б у таблицю вдруге.
+      await assertStorageWritable();
+      return withApi(async (api) => {
+        if (!(await mayWrite(api, id))) throw writerBlocked(writeBlockedBy);
+        await ensureSchema(api, id, { checked: true });
+        return flush(api, id, tabs);
+      });
+    },
+
+    /**
+     * Позначити в метаданих таблиці мінімальну версію ядра для запису. Ядра, старіші за неї
+     * (починаючи з 1.13), перестануть писати в таблицю й попросять оновитися; 1.12.0 і старіші
+     * позначки не знають. У PK-04 жоден застосунок цього не викликає: позначку ставить окремий
+     * реліз, коли всі пристрої вже оновлено. Вимагати версію, новішу за власну, не можна.
+     */
+    async requireWriterVersion(version) {
+      if (!isVersion(version)) throw new Error(`Версія має бути у вигляді 1.13.0, а не «${version}»`);
+      if (compareVersions(version, VERSION) > 0) throw new Error(`Ядро ${VERSION} не може вимагати новішої версії ${version}`);
+      const id = needSheet();
+      await assertStorageWritable();
+      return withApi(async (api) => {
+        if (!(await mayWrite(api, id))) throw writerBlocked(writeBlockedBy);
+        await api.setMinWriter(id, version);
+        return version;
+      });
     },
 
     /** Посилання на таблицю в Google Sheets. */
@@ -187,10 +243,22 @@ export function createHospoda({ app = 'app', tabs = TABS, fetchFn = (...a) => fe
   // 1.6: нова версія ядра сама доповнює таблицю новими колонками при першому читанні чи записі,
   // без повторного входу (раніше це робив лише connect після «Увійти»). Раз на версію й таблицю.
   const schemaKey = (id) => `${id}:${VERSION}:${Object.values(tabs).flat().length}`;
-  async function ensureSchema(api, id) {
+  async function ensureSchema(api, id, { checked = false } = {}) {
     if (session.schema === schemaKey(id)) return;
+    // База на пристрої лише для читання: позначку «схему доповнено» нікуди записати — не чіпаємо таблицю.
+    if ((await storageStatus()).access !== 'full') return;
+    // Доповнення вкладок — теж запис у таблицю: лише коли таблиця дозволяє цій версії писати.
+    if (!checked && !(await mayWrite(api, id))) return;
     await api.ensureTabs(id, tabs);
     await saveSession({ schema: schemaKey(id) });
+  }
+
+  // 1.13: позначка мінімальної версії ядра для запису (метадані таблиці). Читається перед кожним записом.
+  let writeBlockedBy = '';
+  async function mayWrite(api, id) {
+    const r = await writerCheck(api, id, VERSION);
+    writeBlockedBy = r.allowed ? '' : r.need;
+    return r.allowed;
   }
 
   function needSheet() {

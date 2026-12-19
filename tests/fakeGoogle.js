@@ -83,6 +83,9 @@ export function fakeGoogle({ token = 't1', email = 'me@gmail.com' } = {}) {
     const rest = m[2];
     const grid = (tab) => f.sheets.find((s) => s.title === tab);
 
+    if (rest === '' && (opts.method || 'GET') === 'GET' && (u.searchParams.get('fields') || '').startsWith('developerMetadata')) {
+      return json({ developerMetadata: (f.meta || []).map((x) => ({ ...x })) });
+    }
     if (rest === '' && (opts.method || 'GET') === 'GET') {
       return json({ sheets: f.sheets.map((s) => ({ properties: { sheetId: s.sheetId, title: s.title, gridProperties: { columnCount: s.cols } } })) });
     }
@@ -91,6 +94,14 @@ export function fakeGoogle({ token = 't1', email = 'me@gmail.com' } = {}) {
         if (r.addSheet) {
           const p = r.addSheet.properties;
           f.sheets.push({ sheetId: f.sheets.length, title: p.title, cols: p.gridProperties.columnCount, rows: [] });
+        }
+        if (r.createDeveloperMetadata) {
+          f.meta ||= [];
+          f.meta.push({ metadataId: f.meta.length + 1, ...r.createDeveloperMetadata.developerMetadata });
+        }
+        if (r.updateDeveloperMetadata) {
+          const mid = r.updateDeveloperMetadata.dataFilters[0].developerMetadataLookup.metadataId;
+          Object.assign(f.meta.find((x) => x.metadataId === mid), r.updateDeveloperMetadata.developerMetadata);
         }
         if (r.appendDimension) f.sheets.find((s) => s.sheetId === r.appendDimension.sheetId).cols += r.appendDimension.length;
         if (r.deleteDimension) {
@@ -130,6 +141,17 @@ export function fakeGoogle({ token = 't1', email = 'me@gmail.com' } = {}) {
     const [h, ...rows] = s.rows;
     return rows.map((r) => Object.fromEntries(h.map((k, i) => [k, r[i] ?? ''])));
   };
+  /** Позначка в метаданих таблиці (для перевірок і підготовки тестів). */
+  g.setMeta = (id, key, value) => {
+    const f = file(id);
+    f.meta ||= [];
+    const m = f.meta.find((x) => x.metadataKey === key);
+    if (m) m.metadataValue = value;
+    else f.meta.push({ metadataId: f.meta.length + 1, metadataKey: key, metadataValue: value, location: { spreadsheet: true }, visibility: 'DOCUMENT' });
+  };
+  g.meta = (id) => file(id).meta || [];
+  /** Скільки запитів змінювали дані (не GET). */
+  g.writes = () => g.calls.filter((c) => c.method !== 'GET').length;
   g.header = (id, tab) => file(id).sheets.find((x) => x.title === tab).rows[0];
   return g;
 }

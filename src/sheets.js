@@ -6,6 +6,11 @@ import { MARK, SPREADSHEET_TITLE } from './config.js';
 import { tabList } from './schema.js';
 
 const SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets';
+
+// 1.13: мінімальна версія ядра, якій дозволено записувати в цю таблицю. Лежить у метаданих самої таблиці
+// (developerMetadata, видимість DOCUMENT), тож її бачать і застосунки на телефоні й планшеті, і автоменю
+// зі службовим акаунтом. Немає позначки — обмежень немає (усі таблиці до 1.13).
+export const MIN_WRITER_KEY = 'hospoda.minWriterCore';
 const DRIVE = 'https://www.googleapis.com/drive/v3/files';
 
 export class SheetError extends Error {
@@ -59,6 +64,11 @@ export function sheetsApi(token, fetchFn = fetch) {
     if (res.status === 403) throw new SheetError('Немає доступу до таблиці', 403);
     if (!res.ok) throw new SheetError(`Google відповів помилкою ${res.status}`, res.status);
     return res.status === 204 ? null : res.json();
+  }
+
+  async function minWriterEntries(id) {
+    const r = await call(`${SHEETS}/${id}?fields=${enc('developerMetadata(metadataId,metadataKey,metadataValue)')}`);
+    return (r.developerMetadata || []).filter((x) => x.metadataKey === MIN_WRITER_KEY);
   }
 
   const api = {
@@ -164,6 +174,26 @@ export function sheetsApi(token, fetchFn = fetch) {
       await call(`${SHEETS}/${id}/values/${enc(range(tab, `A1:${colLetter(header.length)}`))}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, {
         method: 'POST', body: { values: objects.map((o) => objectToRow(header, o)) },
       });
+    },
+
+    /**
+     * Усі значення позначки мінімальної версії ядра для запису (метадані таблиці), обрізані від пробілів.
+     * Google Sheets дозволяє кілька записів з одним ключем, тож повертаємо всі; [] — позначки немає.
+     * Що з ними робити, вирішує gate.js.
+     */
+    async minWriterValues(id) {
+      return (await minWriterEntries(id)).map((m) => String(m.metadataValue ?? '').trim());
+    },
+
+    /** Записати позначку: оновлює ВСІ записи з цим ключем (дублікати теж), а якщо їх немає — створює один. */
+    async setMinWriter(id, value) {
+      const v = String(value).trim();
+      if (!/^\d+\.\d+\.\d+$/.test(v)) throw new Error(`Версія має бути у вигляді 1.13.0, а не «${value}»`);
+      const found = await minWriterEntries(id);
+      const requests = found.length
+        ? found.map((m) => ({ updateDeveloperMetadata: { dataFilters: [{ developerMetadataLookup: { metadataId: m.metadataId } }], developerMetadata: { metadataValue: v }, fields: 'metadataValue' } }))
+        : [{ createDeveloperMetadata: { developerMetadata: { metadataKey: MIN_WRITER_KEY, metadataValue: v, location: { spreadsheet: true }, visibility: 'DOCUMENT' } } }];
+      await call(`${SHEETS}/${id}:batchUpdate`, { method: 'POST', body: { requests } });
     },
 
     /** Видалити рядки за номерами (з 1, заголовок — 1). Знизу вгору, щоб номери не з'їжджали. */
