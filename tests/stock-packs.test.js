@@ -181,3 +181,31 @@ it('журнал приймає і рядки таблиці, і вже розі
   const row = { id: 'c1', at: '2026-12-01T09:00:00', recipeId: 'r', used: 'e=110' };
   expect(cookUsage([row, row, {}], egg)).toEqual({ start: '2026-12-01', byProduct: new Map([['e', want]]) });
 });
+
+describe('кількість з невідомою датою відкриття (loose) береться раніше за закриту упаковку', () => {
+  // «До тижня» 13-го: удома 4/7 упаковки, термін невідомий; 14-го куплено нову
+  const events = () => [ev('12', 'added'), ev('13', 'checked', 'week'), ev('14', 'bought', '1')];
+  const left = (4 / 7) * 1000;
+  it('страва бере її першою, нова упаковка лишається закритою', () => {
+    const { stock, packs } = run(events(), [dish('15', 300)], '15');
+    expect(stock).toBeCloseTo(left + 700, 6);
+    expect(packs.opened).toEqual([]);
+    expect(packs.sealed).toEqual([{ u: 1000, size: 1000, bought: '2026-12-14', until: '2026-12-28' }]);
+    expect(packs.unknown).toBeCloseTo(left - 300, 6);
+  });
+  it('решту страва добирає із закритої: відкрито того дня', () => {
+    const { packs } = run(events(), [dish('15', 900)], '15');
+    expect(packs.unknown).toBe(0);
+    expect(packs.opened).toMatchObject([{ since: '2026-12-15', until: '2026-12-21', exact: true }]);
+  });
+  it('відкрита з відомою датою — все одно перша', () => {
+    const list = [ev('12', 'bought', '1'), ev('14', 'checked', 'more')]; // відкрита 13-го, з перевірки — більше
+    const { packs } = run(list, [dish('13', 300), dish('15', 200)], '15');
+    expect(packs.opened).toMatchObject([{ u: 500, since: '2026-12-13' }]);
+  });
+  it('без страв нічого не списується й дати не вигадано', () => {
+    const { packs } = run(events(), [], '27');
+    expect(packs.opened).toEqual([]);
+    expect(packs.unknown).toBeCloseTo(left, 6);
+  });
+});
