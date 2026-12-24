@@ -1,0 +1,923 @@
+{
+ "about": "Синтетичний журнал. Рядки events стоять у порядку відправки, а не запису (FAM-061). expected — нинішня Комора 0.34.0 на дату.",
+ "products": [
+  {
+   "id": "yogurt",
+   "name": "yogurt",
+   "packType": "package",
+   "packSize": "1",
+   "unit": "kg",
+   "storage": "fridge",
+   "archived": "false",
+   "pantry": "false",
+   "daysPerPack": "7",
+   "shelfLifeDays": "14",
+   "openDays": "7"
+  },
+  {
+   "id": "milk",
+   "name": "milk",
+   "packType": "bottle",
+   "packSize": "1",
+   "unit": "l",
+   "storage": "fridge",
+   "archived": "false",
+   "pantry": "false",
+   "daysPerPack": "5",
+   "shelfLifeDays": "7",
+   "openDays": "4",
+   "outsideRecipes": "true"
+  },
+  {
+   "id": "feta",
+   "name": "feta",
+   "packType": "pack",
+   "packSize": "200",
+   "unit": "g",
+   "storage": "fridge",
+   "archived": "false",
+   "pantry": "false",
+   "daysPerPack": "7",
+   "shelfLifeDays": "7"
+  },
+  {
+   "id": "mince",
+   "name": "mince",
+   "packType": "pack",
+   "packSize": "500",
+   "unit": "g",
+   "storage": "fridge",
+   "archived": "false",
+   "pantry": "false",
+   "daysPerPack": "7",
+   "shelfLifeDays": "2",
+   "freezable": "true"
+  },
+  {
+   "id": "eggs",
+   "name": "eggs",
+   "packType": "tray",
+   "packSize": "12",
+   "unit": "pcs",
+   "storage": "fridge",
+   "archived": "false",
+   "pantry": "false",
+   "gramsPerPiece": "55",
+   "daysPerPack": "7",
+   "shelfLifeDays": "28",
+   "outsideRecipes": "true"
+  },
+  {
+   "id": "tuna",
+   "name": "tuna",
+   "packType": "jar",
+   "packSize": "1",
+   "unit": "pcs",
+   "storage": "cupboard",
+   "archived": "false",
+   "pantry": "false",
+   "gramsPerPiece": "120",
+   "daysPerPack": "10",
+   "openDays": "2"
+  },
+  {
+   "id": "bulgur",
+   "name": "bulgur",
+   "packType": "pack",
+   "packSize": "500",
+   "unit": "g",
+   "storage": "cupboard",
+   "archived": "false",
+   "pantry": "false",
+   "daysPerPack": "14"
+  },
+  {
+   "id": "onion",
+   "name": "onion",
+   "packType": "piece",
+   "packSize": "1",
+   "unit": "pcs",
+   "storage": "fridge",
+   "archived": "false",
+   "pantry": "false",
+   "perWeek": "7",
+   "shelfLifeDays": "15"
+  },
+  {
+   "id": "coffee",
+   "name": "coffee",
+   "packType": "pack",
+   "packSize": "250",
+   "unit": "g",
+   "storage": "cupboard",
+   "archived": "false",
+   "pantry": "false",
+   "daysPerPack": "14"
+  },
+  {
+   "id": "bun",
+   "name": "bun",
+   "packType": "piece",
+   "packSize": "1",
+   "unit": "pcs",
+   "storage": "fridge",
+   "archived": "false",
+   "pantry": "false",
+   "buyDays": "6",
+   "perWeek": "1"
+  }
+ ],
+ "events": [
+  {
+   "id": "e1",
+   "date": "2026-11-29",
+   "productId": "yogurt",
+   "type": "added",
+   "value": "",
+   "createdAt": "2026-11-29T08:00:00.001Z",
+   "seq": "1795939200001000"
+  },
+  {
+   "id": "e2",
+   "date": "2026-11-29",
+   "productId": "milk",
+   "type": "added",
+   "value": "",
+   "createdAt": "2026-11-29T08:00:00.002Z",
+   "seq": "1795939200002000"
+  },
+  {
+   "id": "e3",
+   "date": "2026-11-29",
+   "productId": "feta",
+   "type": "added",
+   "value": "",
+   "createdAt": "2026-11-29T08:00:00.003Z",
+   "seq": "1795939200003000"
+  },
+  {
+   "id": "e4",
+   "date": "2026-11-29",
+   "productId": "mince",
+   "type": "added",
+   "value": "",
+   "createdAt": "2026-11-29T08:00:00.004Z",
+   "seq": "1795939200004000"
+  },
+  {
+   "id": "e5",
+   "date": "2026-11-29",
+   "productId": "eggs",
+   "type": "added",
+   "value": "",
+   "createdAt": "2026-11-29T08:00:00.005Z",
+   "seq": "1795939200005000"
+  },
+  {
+   "id": "e6",
+   "date": "2026-11-29",
+   "productId": "tuna",
+   "type": "added",
+   "value": "",
+   "createdAt": "2026-11-29T08:00:00.006Z",
+   "seq": "1795939200006000"
+  },
+  {
+   "id": "e7",
+   "date": "2026-11-29",
+   "productId": "bulgur",
+   "type": "added",
+   "value": "",
+   "createdAt": "2026-11-29T08:00:00.007Z",
+   "seq": "1795939200007000"
+  },
+  {
+   "id": "e8",
+   "date": "2026-11-29",
+   "productId": "onion",
+   "type": "added",
+   "value": "",
+   "createdAt": "2026-11-29T08:00:00.008Z",
+   "seq": "1795939200008000"
+  },
+  {
+   "id": "e9",
+   "date": "2026-11-29",
+   "productId": "coffee",
+   "type": "added",
+   "value": "",
+   "createdAt": "2026-11-29T08:00:00.009Z",
+   "seq": "1795939200009000"
+  },
+  {
+   "id": "e10",
+   "date": "2026-11-29",
+   "productId": "bun",
+   "type": "added",
+   "value": "",
+   "createdAt": "2026-11-29T08:00:00.010Z",
+   "seq": "1795939200010000"
+  },
+  {
+   "id": "e11",
+   "date": "2026-11-29",
+   "productId": "yogurt",
+   "type": "bought",
+   "value": "1",
+   "createdAt": "2026-11-29T10:00:00.011Z",
+   "seq": "1795946400011000"
+  },
+  {
+   "id": "e12",
+   "date": "2026-11-29",
+   "productId": "milk",
+   "type": "bought",
+   "value": "2",
+   "createdAt": "2026-11-29T10:00:00.012Z",
+   "seq": "1795946400012000"
+  },
+  {
+   "id": "e13",
+   "date": "2026-11-29",
+   "productId": "feta",
+   "type": "bought",
+   "value": "1",
+   "createdAt": "2026-11-29T10:00:00.013Z",
+   "seq": "1795946400013000"
+  },
+  {
+   "id": "e14",
+   "date": "2026-11-29",
+   "productId": "eggs",
+   "type": "bought",
+   "value": "1",
+   "createdAt": "2026-11-29T10:00:00.014Z",
+   "seq": "1795946400014000"
+  },
+  {
+   "id": "e15",
+   "date": "2026-11-29",
+   "productId": "tuna",
+   "type": "bought",
+   "value": "3",
+   "createdAt": "2026-11-29T10:00:00.015Z",
+   "seq": "1795946400015000"
+  },
+  {
+   "id": "e16",
+   "date": "2026-11-29",
+   "productId": "bulgur",
+   "type": "bought",
+   "value": "1",
+   "createdAt": "2026-11-29T10:00:00.016Z",
+   "seq": "1795946400016000"
+  },
+  {
+   "id": "e17",
+   "date": "2026-11-29",
+   "productId": "coffee",
+   "type": "bought",
+   "value": "1",
+   "createdAt": "2026-11-29T10:00:00.017Z",
+   "seq": "1795946400017000"
+  },
+  {
+   "id": "e18",
+   "date": "2026-11-29",
+   "productId": "onion",
+   "type": "bought",
+   "value": "6",
+   "createdAt": "2026-11-29T10:00:00.018Z",
+   "seq": "1795946400018000"
+  },
+  {
+   "id": "e19",
+   "date": "2026-12-05",
+   "productId": "coffee",
+   "type": "checked",
+   "value": "week",
+   "createdAt": "2026-12-05T08:00:00.019Z",
+   "seq": "1796457600019000"
+  },
+  {
+   "id": "e20",
+   "date": "2026-12-06",
+   "productId": "onion",
+   "type": "checked",
+   "value": "twoWeeks",
+   "createdAt": "2026-12-06T08:00:00.020Z",
+   "seq": "1796544000020000"
+  },
+  {
+   "id": "e21",
+   "date": "2026-12-08",
+   "productId": "milk",
+   "type": "ranOut",
+   "value": "",
+   "createdAt": "2026-12-08T08:00:00.021Z",
+   "seq": "1796716800021000"
+  },
+  {
+   "id": "e22",
+   "date": "2026-12-13",
+   "productId": "yogurt",
+   "type": "bought",
+   "value": "2",
+   "createdAt": "2026-12-13T11:00:00.022Z",
+   "seq": "1797159600022000"
+  },
+  {
+   "id": "e23",
+   "date": "2026-12-13",
+   "productId": "milk",
+   "type": "bought",
+   "value": "1",
+   "createdAt": "2026-12-13T11:00:00.023Z",
+   "seq": "1797159600023000"
+  },
+  {
+   "id": "e24",
+   "date": "2026-12-13",
+   "productId": "feta",
+   "type": "bought",
+   "value": "2",
+   "createdAt": "2026-12-13T11:00:00.024Z",
+   "seq": "1797159600024000"
+  },
+  {
+   "id": "e25",
+   "date": "2026-12-13",
+   "productId": "mince",
+   "type": "bought",
+   "value": "1",
+   "createdAt": "2026-12-13T11:00:00.025Z",
+   "seq": "1797159600025000"
+  },
+  {
+   "id": "e26",
+   "date": "2026-12-13",
+   "productId": "eggs",
+   "type": "bought",
+   "value": "1@10",
+   "createdAt": "2026-12-13T11:00:00.026Z",
+   "seq": "1797159600026000"
+  },
+  {
+   "id": "e27",
+   "date": "2026-12-13",
+   "productId": "tuna",
+   "type": "bought",
+   "value": "2",
+   "createdAt": "2026-12-13T11:00:00.027Z",
+   "seq": "1797159600027000"
+  },
+  {
+   "id": "e28",
+   "date": "2026-12-13",
+   "productId": "coffee",
+   "type": "bought",
+   "value": "1",
+   "createdAt": "2026-12-13T11:00:00.028Z",
+   "seq": "1797159600028000"
+  },
+  {
+   "id": "e29",
+   "date": "2026-12-13",
+   "productId": "feta",
+   "type": "bought",
+   "value": "1",
+   "createdAt": "2026-12-13T12:00:00.029Z",
+   "seq": "1797163200029000"
+  },
+  {
+   "id": "e30",
+   "date": "2026-12-13",
+   "productId": "feta",
+   "type": "undone",
+   "value": "e29",
+   "createdAt": "2026-12-13T12:06:00.030Z",
+   "seq": "1797163560030000"
+  },
+  {
+   "id": "e32",
+   "date": "2026-12-16",
+   "productId": "bulgur",
+   "type": "bought",
+   "value": "1",
+   "createdAt": "2026-12-16T18:00:00.032Z",
+   "seq": "1797444000032000"
+  },
+  {
+   "id": "e31",
+   "date": "2026-12-16",
+   "productId": "bulgur",
+   "type": "ranOut",
+   "value": "",
+   "createdAt": "2026-12-16T10:00:00.031Z",
+   "seq": "1797415200031000"
+  },
+  {
+   "id": "e34",
+   "date": "2026-12-16",
+   "productId": "coffee",
+   "type": "bought",
+   "value": "1",
+   "createdAt": "2026-12-16T19:00:00.034Z",
+   "seq": "1797447600034000"
+  },
+  {
+   "id": "e33",
+   "date": "2026-12-16",
+   "productId": "coffee",
+   "type": "checked",
+   "value": "none",
+   "createdAt": "2026-12-16T09:00:00.033Z",
+   "seq": "1797411600033000"
+  },
+  {
+   "id": "e35",
+   "date": "2026-12-18",
+   "productId": "eggs",
+   "type": "checked",
+   "value": "week",
+   "createdAt": "2026-12-18T08:00:00.035Z",
+   "seq": "1797580800035000"
+  },
+  {
+   "id": "e36",
+   "date": "2026-12-18",
+   "productId": "yogurt",
+   "type": "checked",
+   "value": "unknown",
+   "createdAt": "2026-12-18T08:00:00.036Z",
+   "seq": "1797580800036000"
+  },
+  {
+   "id": "e37",
+   "date": "2026-12-20",
+   "productId": "yogurt",
+   "type": "bought",
+   "value": "1",
+   "createdAt": "2026-12-20T11:00:00.037Z",
+   "seq": "1797764400037000"
+  },
+  {
+   "id": "e38",
+   "date": "2026-12-20",
+   "productId": "milk",
+   "type": "bought",
+   "value": "1",
+   "createdAt": "2026-12-20T11:00:00.038Z",
+   "seq": "1797764400038000"
+  },
+  {
+   "id": "e39",
+   "date": "2026-12-20",
+   "productId": "mince",
+   "type": "bought",
+   "value": "1@400",
+   "createdAt": "2026-12-20T11:00:00.039Z",
+   "seq": "1797764400039000"
+  },
+  {
+   "id": "e40",
+   "date": "2026-12-20",
+   "productId": "feta",
+   "type": "bought",
+   "value": "1",
+   "createdAt": "2026-12-20T11:00:00.040Z",
+   "seq": "1797764400040000"
+  },
+  {
+   "id": "cook-c6-tuna",
+   "date": "2026-12-19",
+   "productId": "tuna",
+   "type": "ranOut",
+   "value": "",
+   "createdAt": "2026-12-19T20:00:00.041Z",
+   "seq": "1797710400041000"
+  }
+ ],
+ "cooklog": [
+  {
+   "id": "c0",
+   "at": "2026-12-03T09:00:00",
+   "recipeId": "omelette",
+   "used": "eggs=110;milk=50",
+   "missing": ""
+  },
+  {
+   "id": "c1",
+   "at": "2026-12-11T09:00:00",
+   "recipeId": "bowl",
+   "used": "yogurt=150;bulgur=80",
+   "missing": ""
+  },
+  {
+   "id": "c2",
+   "at": "2026-12-14T09:00:00",
+   "recipeId": "bowl",
+   "used": "yogurt=200;tuna=120;feta=60",
+   "missing": ""
+  },
+  {
+   "id": "c3",
+   "at": "2026-12-14T09:00:00",
+   "recipeId": "kofta",
+   "used": "mince=300;feta=40",
+   "missing": ""
+  },
+  {
+   "id": "c4",
+   "at": "2026-12-15T09:00:00",
+   "recipeId": "omelette",
+   "used": "eggs=165;milk=100;onion=60",
+   "missing": ""
+  },
+  {
+   "id": "c5",
+   "at": "2026-12-17T09:00:00",
+   "recipeId": "bowl",
+   "used": "yogurt=250;bulgur=80;tuna=60",
+   "missing": ""
+  },
+  {
+   "id": "c6",
+   "at": "2026-12-19T09:00:00",
+   "recipeId": "salad",
+   "used": "feta=150",
+   "missing": "tuna"
+  },
+  {
+   "id": "c7",
+   "at": "2026-12-21T09:00:00",
+   "recipeId": "kofta",
+   "used": "mince=200;yogurt=100",
+   "missing": ""
+  },
+  {
+   "id": "c8",
+   "at": "2026-12-22T09:00:00",
+   "recipeId": "bowl",
+   "used": "yogurt=600;eggs=110;milk=200",
+   "missing": ""
+  }
+ ],
+ "freezer": [
+  {
+   "id": "f1",
+   "productId": "mince",
+   "grams": "200",
+   "date": "2026-12-15",
+   "status": "frozen"
+  },
+  {
+   "id": "f2",
+   "productId": "feta",
+   "grams": "50",
+   "date": "2026-12-15",
+   "status": "thrown"
+  }
+ ],
+ "inRecipes": [
+  "yogurt",
+  "milk",
+  "feta",
+  "mince",
+  "eggs",
+  "tuna",
+  "bulgur",
+  "onion"
+ ],
+ "expected": {
+  "2026-12-10": {
+   "yogurt": {
+    "stock": 0,
+    "rate": 0.142857,
+    "frozen": 0
+   },
+   "milk": {
+    "stock": 0,
+    "rate": 0.211111,
+    "frozen": 0
+   },
+   "feta": {
+    "stock": 0,
+    "rate": 28.571429,
+    "frozen": 0
+   },
+   "mince": {
+    "stock": null,
+    "rate": 71.428571,
+    "frozen": 0
+   },
+   "eggs": {
+    "stock": 0,
+    "rate": 1.714286,
+    "frozen": 0
+   },
+   "tuna": {
+    "stock": 1.9,
+    "rate": 0.1,
+    "frozen": 0
+   },
+   "bulgur": {
+    "stock": 107.142857,
+    "rate": 35.714286,
+    "frozen": 0
+   },
+   "onion": {
+    "stock": 6,
+    "rate": 1,
+    "frozen": 0
+   },
+   "coffee": {
+    "stock": 0,
+    "rate": 21.428571,
+    "frozen": 0
+   }
+  },
+  "2026-12-13": {
+   "yogurt": {
+    "stock": 2,
+    "rate": 0.142857,
+    "frozen": 0
+   },
+   "milk": {
+    "stock": 1,
+    "rate": 0.211111,
+    "frozen": 0
+   },
+   "feta": {
+    "stock": 400,
+    "rate": 28.571429,
+    "frozen": 0
+   },
+   "mince": {
+    "stock": 500,
+    "rate": 71.428571,
+    "frozen": 0
+   },
+   "eggs": {
+    "stock": 10,
+    "rate": 1.714286,
+    "frozen": 0
+   },
+   "tuna": {
+    "stock": 3.8,
+    "rate": 0.1,
+    "frozen": 0
+   },
+   "bulgur": {
+    "stock": 0,
+    "rate": 35.714286,
+    "frozen": 0
+   },
+   "onion": {
+    "stock": 3,
+    "rate": 1,
+    "frozen": 0
+   },
+   "coffee": {
+    "stock": 250,
+    "rate": 21.428571,
+    "frozen": 0
+   }
+  },
+  "2026-12-16": {
+   "yogurt": {
+    "stock": 1.8,
+    "rate": 0.142857,
+    "frozen": 0
+   },
+   "milk": {
+    "stock": 0.29881,
+    "rate": 0.211111,
+    "frozen": 0
+   },
+   "feta": {
+    "stock": 300,
+    "rate": 28.571429,
+    "frozen": 0
+   },
+   "mince": {
+    "stock": 200,
+    "rate": 71.428571,
+    "frozen": 200
+   },
+   "eggs": {
+    "stock": 2.928571,
+    "rate": 1.714286,
+    "frozen": 0
+   },
+   "tuna": {
+    "stock": 2.8,
+    "rate": 0.1,
+    "frozen": 0
+   },
+   "bulgur": {
+    "stock": 500,
+    "rate": 32.563025,
+    "frozen": 0
+   },
+   "onion": {
+    "stock": 0,
+    "rate": 1,
+    "frozen": 0
+   },
+   "coffee": {
+    "stock": 250,
+    "rate": 52.380952,
+    "frozen": 0
+   }
+  },
+  "2026-12-19": {
+   "yogurt": {
+    "stock": 1.55,
+    "rate": 0.142857,
+    "frozen": 0
+   },
+   "milk": {
+    "stock": 0,
+    "rate": 0.211111,
+    "frozen": 0
+   },
+   "feta": {
+    "stock": 150,
+    "rate": 28.571429,
+    "frozen": 0
+   },
+   "mince": {
+    "stock": 200,
+    "rate": 71.428571,
+    "frozen": 200
+   },
+   "eggs": {
+    "stock": 4.459832,
+    "rate": 1.388571,
+    "frozen": 0
+   },
+   "tuna": {
+    "stock": 0,
+    "rate": 0.25,
+    "frozen": 0
+   },
+   "bulgur": {
+    "stock": 420,
+    "rate": 32.563025,
+    "frozen": 0
+   },
+   "onion": {
+    "stock": 0,
+    "rate": 1,
+    "frozen": 0
+   },
+   "coffee": {
+    "stock": 92.857143,
+    "rate": 52.380952,
+    "frozen": 0
+   }
+  },
+  "2026-12-21": {
+   "yogurt": {
+    "stock": 2.45,
+    "rate": 0.142857,
+    "frozen": 0
+   },
+   "milk": {
+    "stock": 0.796784,
+    "rate": 0.211111,
+    "frozen": 0
+   },
+   "feta": {
+    "stock": 200,
+    "rate": 28.571429,
+    "frozen": 0
+   },
+   "mince": {
+    "stock": 400,
+    "rate": 71.428571,
+    "frozen": 200
+   },
+   "eggs": {
+    "stock": 2.178045,
+    "rate": 1.388571,
+    "frozen": 0
+   },
+   "tuna": {
+    "stock": 0,
+    "rate": 0.25,
+    "frozen": 0
+   },
+   "bulgur": {
+    "stock": 420,
+    "rate": 32.563025,
+    "frozen": 0
+   },
+   "onion": {
+    "stock": 0,
+    "rate": 1,
+    "frozen": 0
+   },
+   "coffee": {
+    "stock": 0,
+    "rate": 52.380952,
+    "frozen": 0
+   }
+  },
+  "2026-12-24": {
+   "yogurt": {
+    "stock": 1.85,
+    "rate": 0.142857,
+    "frozen": 0
+   },
+   "milk": {
+    "stock": 0.019192,
+    "rate": 0.211111,
+    "frozen": 0
+   },
+   "feta": {
+    "stock": 200,
+    "rate": 28.571429,
+    "frozen": 0
+   },
+   "mince": {
+    "stock": 200,
+    "rate": 71.428571,
+    "frozen": 200
+   },
+   "eggs": {
+    "stock": 0,
+    "rate": 1.388571,
+    "frozen": 0
+   },
+   "tuna": {
+    "stock": 0,
+    "rate": 0.25,
+    "frozen": 0
+   },
+   "bulgur": {
+    "stock": 420,
+    "rate": 32.563025,
+    "frozen": 0
+   },
+   "onion": {
+    "stock": 0,
+    "rate": 1,
+    "frozen": 0
+   },
+   "coffee": {
+    "stock": 0,
+    "rate": 52.380952,
+    "frozen": 0
+   }
+  },
+  "2026-12-31": {
+   "yogurt": {
+    "stock": 1.85,
+    "rate": 0.142857,
+    "frozen": 0
+   },
+   "milk": {
+    "stock": 0,
+    "rate": 0.211111,
+    "frozen": 0
+   },
+   "feta": {
+    "stock": 0,
+    "rate": 28.571429,
+    "frozen": 0
+   },
+   "mince": {
+    "stock": 200,
+    "rate": 71.428571,
+    "frozen": 200
+   },
+   "eggs": {
+    "stock": 0,
+    "rate": 1.388571,
+    "frozen": 0
+   },
+   "tuna": {
+    "stock": 0,
+    "rate": 0.25,
+    "frozen": 0
+   },
+   "bulgur": {
+    "stock": 420,
+    "rate": 32.563025,
+    "frozen": 0
+   },
+   "onion": {
+    "stock": 0,
+    "rate": 1,
+    "frozen": 0
+   },
+   "coffee": {
+    "stock": 0,
+    "rate": 52.380952,
+    "frozen": 0
+   }
+  }
+ }
+}
