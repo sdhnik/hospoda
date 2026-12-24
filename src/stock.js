@@ -255,6 +255,8 @@ export function replay(product, events, today, cook = null, mode = null, { packs
   const open = packs && mode && product.openDays > 0 && product.packSize > 0 && product.storage !== 'freezer'
     && !['piece', 'weight'].includes(product.packType) ? product.openDays : null;
   const cookItems = mode && cook?.items ? cook.items.filter((x) => x.date >= from && x.date <= today) : [];
+  // Похибка записаних дробів (166,666667 × 3 > 500): слід, менший за 0,01 г, не відкриває нової упаковки й не є залишком.
+  const trace = open ? 0.01 * (perGram(product) ?? 1) : EPS;
   // Скільки на день іде в страви (для 'mixed'): за останні до 4 тижнів, щонайменше 14 днів у знаменнику.
   let cookPerDay = 0;
   if (mode === 'mixed' && cook?.items?.length) {
@@ -284,12 +286,12 @@ export function replay(product, events, today, cook = null, mode = null, { packs
   const take = (v, why, date = null) => {
     lots.sort((a, b) => (a.frozen ? 1 : 0) - (b.frozen ? 1 : 0) || (open ? begun(a) - begun(b) : 0) || byExp(a, b));
     for (const l of lots) {
-      if (v <= EPS) break;
+      if (v <= trace) break;
       if (l.frozen && why !== 'cook' && why !== 'check') continue;
       const k = Math.min(l.u, v); l.u -= k; v -= k;
       if (l.frozen) {
         if (why === 'cook') { l.frozen = false; l.exp = addDays(date, DEFROST_DAYS - 1); delete l.since; if (open) { l.opened = date; l.exact = true; } }
-      } else if (open && l.u > EPS && !l.opened && !l.loose) {
+      } else if (open && l.u > trace && !l.opened && !l.loose) {
         if (why === 'out') l.touched = true;
         else if (why === 'check') { l.loose = true; delete l.touched; }
         else {
@@ -299,7 +301,7 @@ export function replay(product, events, today, cook = null, mode = null, { packs
         }
       }
     }
-    lots = lots.filter((l) => l.u > EPS);
+    lots = lots.filter((l) => l.u > trace);
   };
   const spoil = (to) => {
     const gone = lots.filter((l) => !l.frozen && l.exp < to);
