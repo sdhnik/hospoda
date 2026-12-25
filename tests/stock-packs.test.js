@@ -1,6 +1,6 @@
 // Облік упаковок (replay з packs: true): відкриті й закриті окремо, дата відкриття — лише з журналу Печі.
 import { describe, it, expect } from 'vitest';
-import { replay, stockState, NEVER, cookUsage } from '../src/stock.js';
+import { replay, stockState, NEVER, cookUsage, mlPerGram, perGram, parseProduct } from '../src/stock.js';
 
 const yogurt = { id: 'y', name: 'Йогурт', packType: 'package', packSize: 1000, unit: 'g', daysPerPack: 7, storage: 'fridge', shelfLifeDays: 14, openDays: 7 };
 const cottage = { ...yogurt, id: 'y', packSize: 250, shelfLifeDays: 5, openDays: 3 };
@@ -118,10 +118,6 @@ describe('поза Піччю', () => {
     expect(packs.opened).toEqual([{ u: 800, since: '2026-12-14', until: '2026-12-20', exact: true }]);
     expect(packs.unknown).toBeCloseTo(stock - 800);
   });
-  it('страва з кількості, відомої лише з перевірки, дати відкриття не створює', () => {
-    const { packs } = run([ev('13', 'checked', 'more')], [dish('14', 100)], '14');
-    expect(packs.opened).toEqual([]);
-  });
   it('«закінчилось» прибирає все, а невідомий залишок лишається невідомим', () => {
     expect(run([ev('13', 'bought', '2'), ev('16', 'ranOut')], [dish('14', 200)], '17')).toMatchObject({ stock: 0, packs: { opened: [], sealed: [], unknown: 0 } });
     expect(run([ev('13', 'added')], [dish('14', 200)], '15')).toMatchObject({ stock: null, packs: null });
@@ -189,9 +185,9 @@ describe('кількість з невідомою датою відкриття
   it('страва бере її першою, нова упаковка лишається закритою', () => {
     const { stock, packs } = run(events(), [dish('15', 300)], '15');
     expect(stock).toBeCloseTo(left + 700, 6);
-    expect(packs.opened).toEqual([]);
+    expect(packs.opened).toEqual([{ u: expect.closeTo(left - 300, 6), since: '2026-12-15', until: '2026-12-21', exact: false }]);
     expect(packs.sealed).toEqual([{ u: 1000, size: 1000, bought: '2026-12-14', until: '2026-12-28' }]);
-    expect(packs.unknown).toBeCloseTo(left - 300, 6);
+    expect(packs.unknown).toBe(0);
   });
   it('решту страва добирає із закритої: відкрито того дня', () => {
     const { packs } = run(events(), [dish('15', 900)], '15');
@@ -207,5 +203,92 @@ describe('кількість з невідомою датою відкриття
     const { packs } = run(events(), [], '27');
     expect(packs.opened).toEqual([]);
     expect(packs.unknown).toBeCloseTo(left, 6);
+  });
+});
+
+describe('верхня межа дати відкриття: перше готування з невідомого залишку', () => {
+  // «До тижня» — 4/7 упаковки; скільки днів вона вже відкрита, невідомо
+  const left = (4 / 7) * 1000;
+  const one = () => [ev('12', 'added'), ev('13', 'checked', 'week')];
+  // перевірка каже, що вдома більше за одну упаковку, але не скільки їх
+  const many = () => [ev('12', 'added'), ev('13', 'checked', 'more')];
+  const total = () => run(many(), [], '13').stock;
+
+  it('три стани: точна дата, «не пізніше», невідома', () => {
+    expect(run([ev('13', 'bought', '1')], [dish('14', 200)], '14').packs.opened).toMatchObject([{ since: '2026-12-14', exact: true }]);
+    expect(run(one(), [dish('14', 100)], '14').packs).toMatchObject({ opened: [{ since: '2026-12-14', until: '2026-12-20', exact: false }], unknown: 0 });
+    const { packs } = run(one(), [], '14');
+    expect(packs).toMatchObject({ opened: [], unsure: 0 });
+    expect(packs.unknown).toBeCloseTo(left, 6);
+  });
+  it('повторне готування терміну не подовжує', () => {
+    const { packs } = run(one(), [dish('14', 100), dish('17', 100), dish('20', 100)], '20');
+    expect(packs.opened).toEqual([{ u: expect.closeTo(left - 300, 6), since: '2026-12-14', until: '2026-12-20', exact: false }]);
+    expect(run(one(), [dish('14', 100), dish('20', 100)], '21').stock).toBe(0);
+  });
+  it('межа не довша за термін закритої упаковки', () => {
+    const { packs } = run([ev('12', 'bought', '1'), ev('13', 'checked', 'week')], [dish('14', 100)], '14', { ...yogurt, shelfLifeDays: 3 });
+    expect(packs.opened).toMatchObject([{ since: '2026-12-14', until: '2026-12-15', exact: false }]);
+  });
+  it('дата не переходить на іншу упаковку', () => {
+    const list = [...one(), ev('14', 'bought', '1')];
+    const { packs } = run(list, [dish('15', 100), dish('17', left)], '17');
+    expect(packs.opened).toEqual([{ u: expect.closeTo(900, 6), since: '2026-12-17', until: '2026-12-23', exact: true }]);
+    expect(packs.sealed).toEqual([]);
+  });
+  it('у залишку кілька упаковок: дати немає, просимо уточнити наявність', () => {
+    const st = run(many(), [dish('14', 100)], '14');
+    expect(total()).toBeGreaterThan(1000);
+    expect(st.packs.opened).toEqual([]);
+    expect(st.packs.unknown).toBeCloseTo(total() - 100, 6);
+    expect(st.packs.unsure).toBeCloseTo(total() - 100, 6);
+    expect(run(many(), [dish('14', 100)], '26').stock).toBeCloseTo(total() - 100, 6); // нічого не списано за припущенням
+  });
+  it('щойно лишилося не більше однієї упаковки, наступна страва дає межу', () => {
+    const { packs } = run(many(), [dish('14', total() - 900), dish('16', 100)], '16');
+    expect(packs).toMatchObject({ opened: [{ u: expect.closeTo(800, 6), since: '2026-12-16', exact: false }], unknown: 0, unsure: 0 });
+  });
+  it('списання поза стравами й перевірка дати не дають', () => {
+    const { packs } = run(one(), [], '16', { ...yogurt, outsideRecipes: true }, 'mixed');
+    expect(packs).toMatchObject({ opened: [], unsure: 0 });
+  });
+  it('псування за межею позначено як оцінку: exact: false', () => {
+    const { history } = run(one(), [dish('14', 100)], '21');
+    expect(history.filter((x) => x.type === 'spoiled')).toMatchObject([{ date: '2026-12-21', opened: '2026-12-14', exact: false, synthetic: true }]);
+  });
+});
+
+describe('готування в день закупів', () => {
+  const bread = { id: 'y', name: 'Хліб', packType: 'package', packSize: 140, unit: 'g', daysPerPack: 7, storage: 'cupboard', shelfLifeDays: 4 };
+  const freeze = (date, amount) => ({ date: `2026-12-${date}`, amount, freeze: true });
+  it('спершу береться те, що вже було вдома, навіть заморожене; куплене сьогодні — потім', () => {
+    const { lots } = run([ev('14', 'bought', '1'), ev('20', 'bought', '1')], [freeze('16', 100), dish('20', 90)], '20', bread);
+    expect(lots.filter((l) => !l.frozen).map((l) => [l.u, l.bought ?? null]).sort()).toEqual([[10, null], [140, '2026-12-20']]);
+  });
+  it('домашнього не вистачає — решта з нової упаковки', () => {
+    const { packs } = run([ev('14', 'bought', '1'), ev('20', 'bought', '1')], [dish('19', 800), dish('20', 300)], '20');
+    expect(packs.opened.map((x) => x.u)).toEqual([900]);
+  });
+  it('розморожений залишок позначено: повторно його не заморожують', () => {
+    const { lots } = run([ev('14', 'bought', '1')], [freeze('16', 100), dish('19', 60)], '19', bread);
+    expect(lots).toEqual([expect.objectContaining({ u: 40, frozen: false, thawed: true })]);
+  });
+});
+
+describe('олія: грами рецепта й мілілітри пляшки', () => {
+  const oil = { id: 'oil', name: 'Оливкова олія', unit: 'l', packSize: '0.75', packType: 'package', fat100: '91' };
+  it('91 г жиру на 100 мл: 91 г олії — це 100 мл, не 91', () => {
+    expect(mlPerGram(oil) * 91).toBeCloseTo(100, 9);
+    expect(perGram(parseProduct(oil)) * 91).toBeCloseTo(0.1, 9);
+  });
+  it('етикетка на 100 г або без жиру, інші рідини й жирне на вагу — без вигаданої густини', () => {
+    expect(mlPerGram({ ...oil, fat100: '100' })).toBe(1);
+    expect(mlPerGram({ ...oil, fat100: '' })).toBe(1);
+    expect(mlPerGram({ name: 'Молоко', unit: 'l', fat100: '1.5' })).toBe(1);
+    expect(mlPerGram({ ...oil, unit: 'g' })).toBe(1);
+  });
+  it('правило лише для оливкової олії: іншим оліям, хоч і з тією ж іконкою, густини не приписуємо', () => {
+    expect(mlPerGram({ ...oil, name: 'Соняшникова олія', icon: 'oil' })).toBe(1);
+    expect(mlPerGram({ ...oil, name: 'Кунжутна олія', icon: 'oil' })).toBe(1);
   });
 });

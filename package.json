@@ -1,13 +1,14 @@
 {
   "name": "hospoda-core",
-  "version": "1.15.0",
+  "version": "1.16.0",
   "type": "module",
   "description": "Господа — спільне ядро застосунків Комора, Піч і Безмін: вхід через Google, таблиця на Drive, офлайн-черга",
   "main": "src/index.js",
   "exports": {
     ".": "./src/index.js",
     "./stock": "./src/stock.js",
-    "./portions": "./src/portions.js"
+    "./portions": "./src/portions.js",
+    "./shopping": "./src/shopping.js"
   },
   "files": [
     "src"

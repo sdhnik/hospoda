@@ -64,7 +64,7 @@ export function parseProduct(r) {
     packSize: num(r.packSize) ?? 1, daysPerPack: num(r.daysPerPack), perWeek: num(r.perWeek),
     archived: yes(r.archived), pantry: yes(r.pantry),
     unit: String(r.unit || 'pcs'), gramsPerPiece: num(r.gramsPerPiece), storage: String(r.storage || 'cupboard'),
-    shelfLifeDays: num(r.shelfLifeDays), openDays: num(r.openDays),
+    shelfLifeDays: num(r.shelfLifeDays), openDays: num(r.openDays), fat100: num(r.fat100), icon: String(r.icon ?? ''),
     // «купую й одразу з'їдаю» (дні тижня): залишку немає
     eatNow: String(r.buyDays ?? '').split(/[,\s]+/).map(Number).some((d) => d >= 1 && d <= 7),
     outsideRecipes: yes(r.outsideRecipes),
@@ -72,8 +72,20 @@ export function parseProduct(r) {
 }
 
 const UNIT_PER_GRAM = { g: 1, kg: 0.001, ml: 1, l: 0.001 };
+const OLIVE_OIL = /оливкова олія|олія оливкова|\bolive oil\b/i;
+/**
+ * Мілілітрів товару в одному грамі рецепта. Оливкову олію відміряють вагами, а в Коморі й на етикетці вона в мілілітрах:
+ * 10 г — це не 10 мл. Густина — з тієї ж етикетки: олія — це самий жир, тож 91 г жиру на 100 мл = 0,91 г/мл.
+ * Жир близько 100 означає, що етикетка на 100 г; тоді, як і для решти рідин та інших олій, густини не знаємо й не вигадуємо: 1.
+ * (Молоко в рецептах записано мілілітрами, тож для нього 1 — точне значення.)
+ */
+export function mlPerGram(p) {
+  const fat = num(p?.fat100);
+  const liquid = p?.unit === 'ml' || p?.unit === 'l';
+  return liquid && fat >= 88 && fat <= 95 && (OLIVE_OIL.test(String(p.name ?? '')) || p.icon === 'olive_oil') ? 100 / fat : 1;
+}
 /** Одиниць товару в одному грамі; поштучне без ваги штуки — undefined. */
-export const perGram = (p) => (p.unit === 'pcs' ? (p.gramsPerPiece > 0 ? 1 / p.gramsPerPiece : undefined) : UNIT_PER_GRAM[p.unit]);
+export const perGram = (p) => (p.unit === 'pcs' ? (p.gramsPerPiece > 0 ? 1 / p.gramsPerPiece : undefined) : UNIT_PER_GRAM[p.unit] * mlPerGram(p));
 
 /** Початкова швидкість споживання, одиниць на день. */
 export function initialRate(p) {
@@ -226,11 +238,14 @@ export function cookUsage(log = [], products = [], freezer = [], planned = []) {
  * (термін після відкриття) ведеться облік упаковок; без нього — як до 1.14. Терміну не задано — товар не псується.
  * Кожна куплена упаковка — окрема партія. Страва бере спершу відкриту, потім кількість, про яку невідомо, чи її
  * відкрито (loose), і лише тоді закриту, що зіпсується раніше.
- * Дату відкриття дає лише журнал Печі: день, коли страва взяла частину закритої упаковки.
+ * Дату відкриття дає лише журнал Печі: день, коли страва взяла частину упаковки. Повторне готування її не змінює.
  *   opened, exact: true  — відкрито саме того дня;
- *   opened, exact: false — відкрито не пізніше цього дня (упаковку вже почали поза стравами);
+ *   opened, exact: false — відкрито не пізніше цього дня: упаковку вже почали поза стравами або страва взяла з
+ *                          невідомого залишку, не більшого за одну упаковку. Це межа для прогнозу, а не доказ псування;
  *   touched              — почата поза стравами, дата невідома: терміну після відкриття немає;
- *   loose                — кількість з перевірки чи до початку списання: скільки в ній упаковок, невідомо.
+ *   loose                — кількість з перевірки чи до початку списання: скільки в ній упаковок, невідомо;
+ *   loose, unsure        — страва брала з залишку, більшого за одну упаковку: щось відкрито, але невідомо, скільки
+ *                          й котра, тож дати немає — слід уточнити наявність.
  * Відкрита упаковка живе до opened + openDays − 1, але не довше за термін закритої.
  */
 export function replay(product, events, today, cook = null, mode = null, { packs = false } = {}) {
@@ -274,7 +289,7 @@ export function replay(product, events, today, cook = null, mode = null, { packs
   const setLots = (v, exp = NEVER) => { lots = v > EPS ? [open ? { u: v, exp, sealedExp: exp, loose: true } : { u: v, exp }] : []; };
   const addPacks = (n, size, date) => {
     const exp = shelf ? addDays(date, shelf) : NEVER;
-    if (!open) { lots.push({ u: n * size, exp }); return; }
+    if (!open) { lots.push({ u: n * size, exp, ...(packs && { bought: date }) }); return; }
     for (let left = n; left > EPS; left -= 1) lots.push({ u: Math.min(1, left) * size, exp, sealedExp: exp, size, bought: date });
   };
   // Черга в обліку упаковок: почате, потім невідоме (з перевірки: може бути вже відкрите), потім закрите.
@@ -282,20 +297,31 @@ export function replay(product, events, today, cook = null, mode = null, { packs
   const byExp = (a, b) => (a.exp === b.exp ? 0 : a.exp < b.exp ? -1 : 1);
   // Береться спершу відкрите, потім те, що зіпсується раніше; заморожене — останнім.
   // Взяте з морозилки (лише готування) розморожується: решта живе DEFROST_DAYS.
+  // У день покупки страва бере спершу те, що вже було вдома (разом із розмороженим), і лише тоді щойно куплене.
   // why: 'cook' | 'freeze' — страва чи заморожування дня date; 'out' — поза стравами; 'check' — перевірка залишку.
   const take = (v, why, date = null) => {
-    lots.sort((a, b) => (a.frozen ? 1 : 0) - (b.frozen ? 1 : 0) || (open ? begun(a) - begun(b) : 0) || byExp(a, b));
+    const fromShop = (l) => (packs && why === 'cook' && l.bought === date ? 1 : 0);
+    lots.sort((a, b) => fromShop(a) - fromShop(b) || (a.frozen ? 1 : 0) - (b.frozen ? 1 : 0) || (open ? begun(a) - begun(b) : 0) || byExp(a, b));
+    // Невідомий залишок уміщується в одну упаковку — отже, саме її страва й відкрила (щонайпізніше сьогодні).
+    const onePack = open && lots.reduce((a, l) => a + (l.loose && !l.frozen ? l.u : 0), 0) <= product.packSize + trace;
     for (const l of lots) {
       if (v <= trace) break;
       if (l.frozen && why !== 'cook' && why !== 'check') continue;
       const k = Math.min(l.u, v); l.u -= k; v -= k;
       if (l.frozen) {
-        if (why === 'cook') { l.frozen = false; l.exp = addDays(date, DEFROST_DAYS - 1); delete l.since; if (open) { l.opened = date; l.exact = true; } }
+        if (why === 'cook') { l.frozen = false; l.thawed = true; l.exp = addDays(date, DEFROST_DAYS - 1); delete l.since; if (open) { l.opened = date; l.exact = true; } }
       } else if (open && l.u > trace && !l.opened && !l.loose) {
         if (why === 'out') l.touched = true;
         else if (why === 'check') { l.loose = true; delete l.touched; }
         else {
           l.opened = date; l.exact = !l.touched; delete l.touched;
+          const until = addDays(date, open - 1);
+          if (until < l.exp) l.exp = until;
+        }
+      } else if (open && why === 'cook' && l.loose && l.u > trace) {
+        if (!onePack) l.unsure = true;
+        else {
+          l.opened = date; l.exact = false; delete l.loose; delete l.unsure;
           const until = addDays(date, open - 1);
           if (until < l.exp) l.exp = until;
         }
@@ -468,7 +494,8 @@ export function replay(product, events, today, cook = null, mode = null, { packs
 /**
  * Упаковки з партій: opened — [{ u, since, until, exact }] від тієї, що зіпсується раніше;
  * sealed — [{ u, size, bought, until }] (until: null — терміну не задано); unknown — одиниць, про які невідомо,
- * чи їх відкрито; у морозилці — окремо, в frozen.
+ * чи їх відкрито; unsure — з них ті, звідки вже готували, хоча упаковок там кілька (просити уточнити наявність);
+ * у морозилці — окремо, в frozen.
  */
 function packsOf(lots) {
   const until = (d) => (d === NEVER ? null : d);
@@ -477,6 +504,7 @@ function packsOf(lots) {
     opened: fresh.filter((l) => l.opened).map((l) => ({ u: l.u, since: l.opened, until: until(l.exp), exact: l.exact })),
     sealed: fresh.filter((l) => !l.opened && !l.touched && !l.loose).map((l) => ({ u: l.u, size: l.size, bought: l.bought, until: until(l.exp) })),
     unknown: fresh.filter((l) => l.touched || l.loose).reduce((a, l) => a + l.u, 0),
+    unsure: fresh.filter((l) => l.unsure).reduce((a, l) => a + l.u, 0),
   };
 }
 
