@@ -135,11 +135,11 @@ export function fakeGoogle({ token = 't1', email = 'me@gmail.com' } = {}) {
     return json({}, 400);
   });
 
-  /** Рядки вкладки як об'єкти (для перевірок). */
+  /** Рядки вкладки як об'єкти, без порожніх, як їх бачать застосунки (для перевірок). */
   g.table = (id, tab) => {
     const s = file(id).sheets.find((x) => x.title === tab);
     const [h, ...rows] = s.rows;
-    return rows.map((r) => Object.fromEntries(h.map((k, i) => [k, r[i] ?? ''])));
+    return rows.filter((r) => r.some((v) => v !== '' && v !== undefined)).map((r) => Object.fromEntries(h.map((k, i) => [k, r[i] ?? ''])));
   };
   /** Позначка в метаданих таблиці (для перевірок і підготовки тестів). */
   g.setMeta = (id, key, value) => {

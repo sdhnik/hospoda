@@ -16,7 +16,7 @@
 
 import { TABS } from './schema.js';
 import { sheetsApi, SheetError } from './sheets.js';
-import { flush, queueState } from './outbox.js';
+import { flush, queueState, exclusive } from './outbox.js';
 import { getMeta, setMeta, enqueue, outboxCount, storageStatus, assertStorageWritable } from './store.js';
 import { VERSION, compareVersions, isVersion } from './version.js';
 import { writerCheck, writerBlocked } from './gate.js';
@@ -27,6 +27,7 @@ export { SheetError, sheetsApi, rowsToObjects, colLetter } from './sheets.js';
 export { AuthNeeded, loadGis, setToken, setAuthServer } from './auth.js';
 export { GOOGLE, SCOPES, SPREADSHEET_TITLE } from './config.js';
 export { VERSION, compareVersions } from './version.js';
+export { createSyncLoop } from './syncLoop.js';
 export { UpdateRequired, openDbSafe, inspectDb } from './idb.js';
 export { onStorageEvent } from './store.js';
 export { OP_FORMAT_WRITE, OP_FORMAT_MIN, OP_FORMAT_MAX, whyHeld, planQueue } from './format.js';
@@ -179,20 +180,28 @@ export function createHospoda({ app = 'app', tabs = TABS, fetchFn = (...a) => fe
       return enqueue({ app, tab, kind: 'append', row });
     },
 
-    /** Оновити рядок за ключем або дописати новий (через чергу). */
-    upsert(tab, row, { key = 'id' } = {}) {
+    /**
+     * Оновити рядок за ключем або дописати новий (через чергу).
+     * base (1.17) — значення змінених полів до зміни: якщо тим часом інший пристрій змінив цей рядок пізніше,
+     * поля, яких він не чіпав, усе одно запишуться. Без base давніша зміна пропускається цілком.
+     */
+    upsert(tab, row, { key = 'id', base } = {}) {
       checkTab(tab);
-      return enqueue({ app, tab, kind: 'upsert', key, row: { updatedAt: new Date().toISOString(), ...row } });
+      return enqueue({ app, tab, kind: 'upsert', key, row: { updatedAt: new Date().toISOString(), ...row }, ...(base ? { base } : {}) });
     },
 
-    /** Змінити поля в усіх рядках за умовою (через чергу): patch('ingredients', { name: 'Яйця' }, { productId }). */
-    patch(tab, where, fields) {
+    /**
+     * Змінити поля в усіх рядках за умовою (через чергу): patch('ingredients', { name: 'Яйця' }, { productId }).
+     * base, at (1.17) — значення полів до зміни і її час: якщо рядок відтоді змінив хтось інший
+     * (updatedAt пізніший, а значення вже інше), його значення лишається.
+     */
+    patch(tab, where, fields, { base, at } = {}) {
       checkTab(tab);
       checkWhere(where);
-      return enqueue({ app, tab, kind: 'patch', where, fields });
+      return enqueue({ app, tab, kind: 'patch', where, fields, ...(base && at ? { base, at } : {}) });
     },
 
-    /** Видалити всі рядки за умовою (через чергу): remove('steps', { recipeId }). */
+    /** Прибрати всі рядки за умовою (через чергу): remove('steps', { recipeId }). */
     remove(tab, where) {
       checkTab(tab);
       checkWhere(where);
@@ -212,7 +221,7 @@ export function createHospoda({ app = 'app', tabs = TABS, fetchFn = (...a) => fe
       return withApi(async (api) => {
         if (!(await mayWrite(api, id))) throw writerBlocked(writeBlockedBy);
         await ensureSchema(api, id, { checked: true });
-        return flush(api, id, tabs);
+        return exclusive(() => flush(api, id, tabs));
       });
     },
 

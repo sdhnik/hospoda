@@ -46,6 +46,22 @@ export function rowsToObjects(values = []) {
 /** Об'єкт → рядок у порядку заголовків аркуша. */
 export const objectToRow = (header, obj) => header.map((h) => cell(obj[h]));
 
+/** Скільки чекати на відповідь Google. Без межі завислий запит зупинив би синхронізацію до перезапуску. */
+const TIMEOUT_MS = 60000;
+
+/** Змінені колонки → суміжні відрізки [з, до] (номери з 1); без cols — увесь рядок. */
+function runs(header, cols) {
+  if (!cols) return [[1, header.length]];
+  const out = [];
+  header.forEach((h, i) => {
+    if (!cols.has(h)) return;
+    const last = out[out.length - 1];
+    if (last && last[1] === i) last[1] = i + 1;
+    else out.push([i + 1, i + 1]);
+  });
+  return out;
+}
+
 /** Клієнт API з токеном. fetchFn підміняється в тестах. */
 export function sheetsApi(token, fetchFn = fetch) {
   async function call(url, { method = 'GET', body } = {}) {
@@ -55,6 +71,7 @@ export function sheetsApi(token, fetchFn = fetch) {
         method,
         headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
         body: body ? JSON.stringify(body) : undefined,
+        signal: AbortSignal.timeout(TIMEOUT_MS),
       });
     } catch {
       throw new SheetError('Немає зв’язку з Google');
@@ -63,7 +80,8 @@ export function sheetsApi(token, fetchFn = fetch) {
     if (res.status === 404) throw new SheetError('Таблицю «Господа» не знайдено в Google Drive', 404);
     if (res.status === 403) throw new SheetError('Немає доступу до таблиці', 403);
     if (!res.ok) throw new SheetError(`Google відповів помилкою ${res.status}`, res.status);
-    return res.status === 204 ? null : res.json();
+    if (res.status === 204) return null;
+    return res.json().catch(() => { throw new SheetError('Немає зв’язку з Google'); }); // обрив посеред відповіді
   }
 
   async function minWriterEntries(id) {
@@ -196,26 +214,22 @@ export function sheetsApi(token, fetchFn = fetch) {
       await call(`${SHEETS}/${id}:batchUpdate`, { method: 'POST', body: { requests } });
     },
 
-    /** Видалити рядки за номерами (з 1, заголовок — 1). Знизу вгору, щоб номери не з'їжджали. */
-    async removeRows(id, tab, rowNumbers) {
-      if (!rowNumbers.length) return;
-      const r = await call(`${SHEETS}/${id}?fields=${enc('sheets.properties(sheetId,title)')}`);
-      const sheetId = (r.sheets || []).find((s) => s.properties.title === tab)?.properties.sheetId;
-      if (sheetId === undefined) throw new SheetError(`Немає вкладки «${tab}»`);
-      const requests = [...new Set(rowNumbers)].sort((a, b) => b - a)
-        .map((n) => ({ deleteDimension: { range: { sheetId, dimension: 'ROWS', startIndex: n - 1, endIndex: n } } }));
-      await call(`${SHEETS}/${id}:batchUpdate`, { method: 'POST', body: { requests } });
+    /**
+     * Спорожнити рядки за номерами (з 1, заголовок — 1). Самі рядки лишаються, тож номери решти не змінюються
+     * й одночасний запис з іншого пристрою не потрапляє в сусідній рядок. Читання порожні рядки пропускає.
+     */
+    async clearRows(id, tab, header, rowNumbers) {
+      await api.update(id, tab, header, [...new Set(rowNumbers)].map((row) => ({ row, obj: {} })));
     },
 
-    /** Переписати рядки: updates — [{ row, obj }]. */
+    /** Переписати рядки: updates — [{ row, obj, cols? }]. cols (Set назв) — лише ці колонки, решту не чіпати. */
     async update(id, tab, header, updates) {
-      if (!updates.length) return;
+      const data = updates.flatMap(({ row, obj, cols }) => runs(header, cols).map(([from, to]) => (
+        { range: range(tab, `${colLetter(from)}${row}:${colLetter(to)}${row}`), values: [objectToRow(header, obj).slice(from - 1, to)] })));
+      if (!data.length) return;
       await call(`${SHEETS}/${id}/values:batchUpdate`, {
         method: 'POST',
-        body: {
-          valueInputOption: 'RAW',
-          data: updates.map(({ row, obj }) => ({ range: range(tab, `A${row}:${colLetter(header.length)}${row}`), values: [objectToRow(header, obj)] })),
-        },
+        body: { valueInputOption: 'RAW', data },
       });
     },
   };

@@ -26,7 +26,8 @@ async function setup() {
   const h = createHospoda({ app: 'test', fetchFn: g.fetch });
   await h.init();
   const { id } = await h.connect();
-  return { h, g, id, name, api: sheetsApi('t1', g.fetch) };
+  // Ядро 1.12.0 викликає removeRows навіть без видалень; у 1.17 цього методу вже немає.
+  return { h, g, id, name, api: { ...sheetsApi('t1', g.fetch), removeRows: async () => {} } };
 }
 
 const until = async (cond) => {
