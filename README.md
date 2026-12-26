@@ -133,6 +133,10 @@ await h.upsert('settings', shopDateRow('2026-12-28', '2026-12-26', shop));
 
 Щоб ключ оновлення не спливав за 7 днів, застосунок у Google Cloud має бути в режимі **In production** (OAuth consent screen → Audience → Publish app).
 
+## Годинник автоменю
+
+`clock/worker.js` — Cloudflare Worker без публічної адреси. Щогодини з 6:02 до 21:02 за Кіпром запускає в `sdhnik/pich` завдання «Меню на тиждень» у режимі «За розкладом», бо розклад самого GitHub запізнюється на години. Чи пора складати меню, вирішує завдання. Публікується з `.github/workflows/clock.yml` за секретами `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `PICH_ACTIONS_TOKEN` (fine-grained ключ GitHub: лише `sdhnik/pich`, Actions: write). Новий ключ: замініть секрет і запустіть **Menu clock** вручну.
+
 ## Розробка
 
 ```bash

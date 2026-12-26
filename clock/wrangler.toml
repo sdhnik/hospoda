@@ -1,0 +1,11 @@
+# Годинник автоменю. Публікується з .github/workflows/clock.yml.
+# Секрет PICH_ACTIONS_TOKEN задається там само (з секретів репозиторію), у коді його немає.
+name = "hospoda-clock"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+# Публічної адреси немає: годинник працює лише за розкладом.
+workers_dev = false
+
+# Години UTC. Кіпр — UTC+2 узимку й UTC+3 улітку, зайві години відсіює worker.js.
+[triggers]
+crons = ["2 3-19 * * *"]
